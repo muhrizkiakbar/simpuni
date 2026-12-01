@@ -34,8 +34,8 @@ class SendNotificationAdminRequireActionDenunciation implements ShouldQueue
      */
     public function handle(): void
     {
-        // Ambil semua user dengan type_user = 'admin'
-        $admin_users = User::where('type_user', 'admin')->whereNotNull('fcm_token')->get();
+        // Include superadmins in the same administrative notifications.
+        $admin_users = User::whereIn('type_user', User::ADMIN_ROLES)->whereNotNull('fcm_token')->get();
         echo storage_path('app/json/account_google.json');
         $denunciations = Denunciation::where('updated_at', '<', Carbon::now()->subDays(14))->whereNotIn('state', ['done', 'reject'])->get();
 

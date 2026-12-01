@@ -80,7 +80,7 @@ Route::middleware([
 
                 Route::resource('users', AdminUserController::class)->only([
                     'index', 'store', 'update', 'destroy', 'show'
-                ]);
+                ])->middleware('superadmin');
 
                 Route::resource('denunciations', AdminDenunciationController::class)->only([
                     'index', 'show', 'destroy'

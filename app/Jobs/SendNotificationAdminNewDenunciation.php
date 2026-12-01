@@ -37,8 +37,8 @@ class SendNotificationAdminNewDenunciation implements ShouldQueue
     public function handle(): void
     {
         Log::info('SendNotificationAdminNewDenunciation memulai pada ' . now());
-        // Ambil semua user dengan type_user = 'admin'
-        $admin_users = User::where('type_user', 'admin')->whereNotNull('fcm_token')->get();
+        // Include superadmins in the same administrative notifications.
+        $admin_users = User::whereIn('type_user', User::ADMIN_ROLES)->whereNotNull('fcm_token')->get();
 
         //echo($this->denunciation_id);
         //// Ambil data laporan berdasarkan ID

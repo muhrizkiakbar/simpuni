@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,7 @@ class AdminMiddleware
         $user = Auth::user();
 
         // Check if the user is logged in and has the correct role
-        if (!$user || $user->type_user !== 'admin') {
+        if (!$user || !in_array($user->type_user, User::ADMIN_ROLES, true)) {
             abort(403, 'You must be an admin to access this resource.');
         }
         return $next($request);

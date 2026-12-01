@@ -8,6 +8,7 @@ use App\Outputs\Admin\UserOutput;
 use App\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -41,8 +42,10 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        abort_unless($request->user()->type_user === 'superadmin', 403);
+
         $request->validate([
-            'type_user' => 'required|string|max:15',
+            'type_user' => ['required', 'string', Rule::in(User::ROLES)],
             'instansi' => 'required|string|max:255',
             'posisi' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username',
@@ -78,9 +81,14 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $target = User::findOrFail(decrypt($id));
+        if ($request->user()->type_user !== 'superadmin') {
+            abort_if($target->type_user === 'superadmin' || $request->input('type_user') === 'superadmin', 403);
+        }
+
         $request->validate([
             'state' => 'nullable|string|max:15',
-            'type_user' => 'nullable|string|max:15',
+            'type_user' => ['nullable', 'string', Rule::in(User::ROLES)],
             'instansi' => 'nullable|string|max:255',
             'posisi' => 'nullable|string|max:255',
             'username' => 'nullable|string|unique:users,username',
@@ -97,8 +105,11 @@ class UserController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
+        $target = User::findOrFail(decrypt($id));
+        abort_if($request->user()->type_user !== 'superadmin' && $target->type_user === 'superadmin', 403);
+
         $user = $this->userService->delete($id);
         return $this->render_json(UserOutput::class, "format", $user);
     }
