@@ -42,7 +42,8 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        abort_unless($request->user()->type_user === 'superadmin', 403);
+        $actor = $request->user();
+        abort_unless($actor && in_array($actor->type_user, User::ADMIN_ROLES, true), 403);
 
         $request->validate([
             'type_user' => ['required', 'string', Rule::in(User::ROLES)],
@@ -53,6 +54,14 @@ class UserController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:8',
         ]);
+
+        if ($actor->type_user === 'admin') {
+            abort_unless(
+                in_array($request->input('type_user'), ['pelapor', 'petugas', 'konsultan'], true),
+                403,
+                'Admin hanya dapat membuat akun pelapor, petugas, atau konsultan.'
+            );
+        }
 
         $user = $this->userService->create($request);
 

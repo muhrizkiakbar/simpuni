@@ -78,8 +78,9 @@ Route::middleware([
                 ]);
                 Route::post('/archive_files/{id}', [AdminArchiveFileController::class, 'update'])->middleware('auth:sanctum');
 
+                Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
                 Route::resource('users', AdminUserController::class)->only([
-                    'index', 'store', 'update', 'destroy', 'show'
+                    'index', 'update', 'destroy', 'show'
                 ])->middleware('superadmin');
 
                 Route::resource('denunciations', AdminDenunciationController::class)->only([
