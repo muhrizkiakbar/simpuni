@@ -19,9 +19,11 @@ class Users extends Repository
 
     protected function filterByQ($query, $value)
     {
-        $query->where('name', 'like', '%'.$value.'%')
-            ->orWhere('posisi', 'like', '%'.$value.'%')
-            ->orWhere('instansi', 'like', '%'.$value.'%');
+        $query->where(function ($query) use ($value) {
+            $query->where('name', 'like', '%'.$value.'%')
+                ->orWhere('posisi', 'like', '%'.$value.'%')
+                ->orWhere('instansi', 'like', '%'.$value.'%');
+        });
     }
 
     protected function filterByEmail($query, $value)

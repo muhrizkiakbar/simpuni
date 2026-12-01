@@ -25,7 +25,8 @@ class UserController extends Controller
     //
     public function index(Request $request)
     {
-        $users = $this->userService->users($request)->cursorPaginate(10);
+        $roles = $this->manageableRoles($request);
+        $users = $this->userService->users($request)->whereIn('type_user', $roles)->cursorPaginate(10);
         return $this->render_json_array(UserOutput::class, "format", $users);
     }
 
@@ -42,10 +43,9 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        $actor = $request->user();
-        abort_unless($actor && in_array($actor->type_user, User::ADMIN_ROLES, true), 403);
+        $roles = $this->manageableRoles($request);
 
-        $request->validate([
+        $validated = $request->validate([
             'type_user' => ['required', 'string', Rule::in(User::ROLES)],
             'instansi' => 'required|string|max:255',
             'posisi' => 'required|string|max:255',
@@ -55,13 +55,7 @@ class UserController extends Controller
             'password' => 'required|min:8',
         ]);
 
-        if ($actor->type_user === 'admin') {
-            abort_unless(
-                in_array($request->input('type_user'), ['pelapor', 'petugas', 'konsultan'], true),
-                403,
-                'Admin hanya dapat membuat akun pelapor, petugas, atau konsultan.'
-            );
-        }
+        abort_unless(in_array($validated['type_user'], $roles, true), 403, 'Tidak dapat mengelola role akun tersebut.');
 
         $user = $this->userService->create($request);
 
@@ -71,10 +65,13 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        //
-        return $this->render_json(UserOutput::class, "format", User::find(decrypt($id)));
+        $roles = $this->manageableRoles($request);
+        $target = User::findOrFail(decrypt($id));
+        abort_unless(in_array($target->type_user, $roles, true), 403, 'Tidak dapat mengelola role akun tersebut.');
+
+        return $this->render_json(UserOutput::class, "format", $target);
     }
 
     /**
@@ -90,21 +87,24 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $roles = $this->manageableRoles($request);
         $target = User::findOrFail(decrypt($id));
-        if ($request->user()->type_user !== 'superadmin') {
-            abort_if($target->type_user === 'superadmin' || $request->input('type_user') === 'superadmin', 403);
-        }
+        abort_unless(in_array($target->type_user, $roles, true), 403, 'Tidak dapat mengelola role akun tersebut.');
 
-        $request->validate([
+        $validated = $request->validate([
             'state' => 'nullable|string|max:15',
             'type_user' => ['nullable', 'string', Rule::in(User::ROLES)],
             'instansi' => 'nullable|string|max:255',
             'posisi' => 'nullable|string|max:255',
-            'username' => 'nullable|string|unique:users,username',
+            'username' => ['nullable', 'string', Rule::unique('users', 'username')->ignore($target->id)],
             'name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|unique:users,email',
+            'email' => ['nullable', 'email', Rule::unique('users', 'email')->ignore($target->id)],
             'password' => 'nullable|min:8',
         ]);
+
+        if (isset($validated['type_user'])) {
+            abort_unless(in_array($validated['type_user'], $roles, true), 403, 'Tidak dapat mengelola role akun tersebut.');
+        }
 
         $user = $this->userService->update($id, $request);
 
@@ -116,8 +116,9 @@ class UserController extends Controller
      */
     public function destroy(Request $request, string $id)
     {
+        $roles = $this->manageableRoles($request);
         $target = User::findOrFail(decrypt($id));
-        abort_if($request->user()->type_user !== 'superadmin' && $target->type_user === 'superadmin', 403);
+        abort_unless(in_array($target->type_user, $roles, true), 403, 'Tidak dapat mengelola role akun tersebut.');
 
         $user = $this->userService->delete($id);
         return $this->render_json(UserOutput::class, "format", $user);
@@ -125,12 +126,23 @@ class UserController extends Controller
 
     public function users_count(Request $request)
     {
-        $users_count = $this->userService->users($request)->count();
+        $roles = $this->manageableRoles($request);
+        $users_count = $this->userService->users($request)->whereIn('type_user', $roles)->count();
         return response()->json(
             [
                 'params' => $request->all(),
                 'result_count' => $users_count,
             ]
         );
+    }
+
+    private function manageableRoles(Request $request): array
+    {
+        $actor = $request->user();
+        abort_unless($actor && in_array($actor->type_user, User::ADMIN_ROLES, true), 403);
+
+        return $actor->type_user === 'superadmin'
+            ? User::ROLES
+            : array_values(array_diff(User::ROLES, User::ADMIN_ROLES));
     }
 }
