@@ -20,8 +20,14 @@ class DenunciationCatalogController extends Controller
 
     public function addressClasifications(Request $request)
     {
+        $filters = $this->filters($request);
+        $namaJalan = $request->query('nama_jalan');
+        if (is_string($namaJalan)) {
+            $filters['nama_jalan'] = $namaJalan;
+        }
+
         $addressClasifications = $this->addressClasificationsRepository
-            ->filter($this->filters($request))
+            ->filter($filters)
             ->orderBy('id')
             ->cursorPaginate(10)
             ->withQueryString();

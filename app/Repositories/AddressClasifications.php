@@ -24,6 +24,13 @@ class AddressClasifications extends Repository
         });
     }
 
+    protected function filterByNama_Jalan($query, $value)
+    {
+        if (is_string($value)) {
+            $query->where('nama_jalan', 'like', '%'.$value.'%');
+        }
+    }
+
     protected function filterByState($query, $value)
     {
         $query->where('state', $value);

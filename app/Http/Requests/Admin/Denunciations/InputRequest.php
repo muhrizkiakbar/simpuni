@@ -52,7 +52,7 @@ class InputRequest extends FormRequest
             'ruas_jalan', 'sisi_bangunan', 'nomor_bangunan', 'nama_bangunan', 'tipe_bangunan',
             'kategori_pemilik', 'pemilik_bangunan', 'tingkat_permanensi', 'material_utama',
             'warna_bangunan', 'jenis_permohonan', 'nomor_registrasi', 'nomor_dokumen_izin',
-            'status_nomor_slf', 'kategori_konsultan',
+            'status_nomor_slf', 'tipe_konsultasi',
         ] as $field) {
             $rules[$field] = ['nullable', 'string', 'max:255'];
         }

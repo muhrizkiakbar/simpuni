@@ -72,7 +72,7 @@ class DenunciationOutput extends ApiOutput
             'kategori_pemilik', 'jumlah_massa_bangunan', 'luas_bangunan', 'tinggi_bangunan',
             'luas_basement', 'jumlah_lantai_basement', 'jumlah_unit', 'kapasitas_penghuni',
             'tingkat_permanensi', 'jenis_permohonan', 'nomor_registrasi', 'nomor_dokumen_izin',
-            'status_nomor_slf', 'kategori_konsultan',
+            'status_nomor_slf', 'tipe_konsultasi',
         ]);
     }
 
