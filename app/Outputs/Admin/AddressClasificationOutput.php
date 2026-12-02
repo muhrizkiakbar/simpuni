@@ -15,10 +15,18 @@ class AddressClasificationOutput extends ApiOutput
             'K2' => $object->K2,
             'nama_jalan' => $object->nama_jalan,
             'warna' => $object->warna,
-            'ruas_ref' => $object->ruas_ref,
+            'ruas_no' => $object->ruas_no,
+            'ruas_id' => $object->ruas_id,
+            'ruas_nama' => $object->ruas_nama,
+            'ruas_area' => $object->ruas_area,
             'state' => $object->state,
             'slug' => encrypt($object->id),
             'deleted_at' => $object->deleted_at,
         ];
+    }
+
+    public function detail_format($object, $options = [])
+    {
+        return $this->format($object, $options) + ['ruas_geometri' => $object->ruas_geometri];
     }
 }

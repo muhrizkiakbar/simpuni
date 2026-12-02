@@ -35,7 +35,7 @@ class AddressClasificationController extends Controller
     {
         $address_clasification = $this->resolveAddressClasification($id);
 
-        return $this->render_json(AddressClasificationOutput::class, 'format', $address_clasification);
+        return $this->render_json(AddressClasificationOutput::class, 'detail_format', $address_clasification);
     }
 
     public function update(AddressClasificationRequest $request, string $id)

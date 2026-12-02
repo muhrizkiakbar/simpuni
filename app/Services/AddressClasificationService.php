@@ -25,29 +25,14 @@ class AddressClasificationService extends ApplicationService
         return AddressClasification::findOrFail($id);
     }
 
-    public function create($request)
+    public function create(array $attributes): AddressClasification
     {
-        $address_clasification = new AddressClasification;
-        $address_clasification->kode_klasifikasi = $request['kode_klasifikasi'];
-        $address_clasification->K1 = $request['K1'];
-        $address_clasification->K2 = $request['K2'];
-        $address_clasification->nama_jalan = $request['nama_jalan'];
-        $address_clasification->warna = $request['warna'];
-        $address_clasification->ruas_ref = $request['ruas_ref'];
-        $address_clasification->save();
-
-        return $address_clasification;
+        return AddressClasification::create($attributes);
     }
 
-    public function update(AddressClasification $address_clasification, $request)
+    public function update(AddressClasification $address_clasification, array $attributes): AddressClasification
     {
-        $address_clasification->kode_klasifikasi = $request['kode_klasifikasi'];
-        $address_clasification->K1 = $request['K1'];
-        $address_clasification->K2 = $request['K2'];
-        $address_clasification->nama_jalan = $request['nama_jalan'];
-        $address_clasification->warna = $request['warna'];
-        $address_clasification->ruas_ref = $request['ruas_ref'];
-        $address_clasification->save();
+        $address_clasification->update($attributes);
 
         return $address_clasification;
     }

@@ -18,7 +18,9 @@ class AddressClasifications extends Repository
                 ->orWhere('K1', 'like', '%'.$value.'%')
                 ->orWhere('K2', 'like', '%'.$value.'%')
                 ->orWhere('nama_jalan', 'like', '%'.$value.'%')
-                ->orWhere('ruas_ref', 'like', '%'.$value.'%');
+                ->orWhere('ruas_id', 'like', '%'.$value.'%')
+                ->orWhere('ruas_nama', 'like', '%'.$value.'%')
+                ->orWhere('ruas_area', 'like', '%'.$value.'%');
         });
     }
 
