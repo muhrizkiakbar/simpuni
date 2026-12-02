@@ -6,6 +6,9 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use App\Http\Controllers\Auth\AuthorizationController;
 use App\Http\Controllers\FileController;
 // Admin
+use App\Http\Controllers\Admin\AddressClasificationController as AdminAddressClasificationController;
+use App\Http\Controllers\Admin\BuildingClasificationController as AdminBuildingClasificationController;
+use App\Http\Controllers\Admin\SubfunctionBuildingController as AdminSubfunctionBuildingController;
 use App\Http\Controllers\Admin\FunctionBuildingController as AdminFunctionBuildingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\TypeDenunciationController as AdminTypeDenunciationController;
@@ -60,6 +63,18 @@ Route::middleware([
                 Route::resource('function_buildings', AdminFunctionBuildingController::class)->only([
                     'index', 'store', 'update', 'destroy', 'show'
                 ]);
+
+                Route::resource('address_clasifications', AdminAddressClasificationController::class)
+                    ->parameters(['address_clasifications' => 'address_clasification'])
+                    ->only(['index', 'store', 'update', 'destroy', 'show']);
+
+                Route::resource('building_clasifications', AdminBuildingClasificationController::class)
+                    ->parameters(['building_clasifications' => 'building_clasification'])
+                    ->only(['index', 'store', 'update', 'destroy', 'show']);
+
+                Route::resource('subfunction_buildings', AdminSubfunctionBuildingController::class)
+                    ->parameters(['subfunction_buildings' => 'subfunction_building'])
+                    ->only(['index', 'store', 'update', 'destroy', 'show']);
 
                 Route::resource('type_denunciations', AdminTypeDenunciationController::class)->only([
                     'index', 'store', 'update', 'destroy', 'show'
