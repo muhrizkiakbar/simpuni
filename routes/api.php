@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use App\Http\Controllers\Auth\AuthorizationController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\DenunciationCatalogController;
 // Admin
 use App\Http\Controllers\Admin\AddressClasificationController as AdminAddressClasificationController;
 use App\Http\Controllers\Admin\BuildingClasificationController as AdminBuildingClasificationController;
@@ -98,9 +99,14 @@ Route::middleware([
                 ]);
 
                 Route::resource('denunciations', AdminDenunciationController::class)->only([
-                    'index', 'show', 'destroy'
-                ]);
-                Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'update']);
+                    'index', 'store', 'show', 'update', 'destroy'
+                ])->names(['store' => 'admin.denunciations.store', 'update' => 'admin.denunciations.update']);
+                Route::prefix('denunciations/options')->group(function () {
+                    Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
+                    Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
+                    Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
+                });
+                Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'warningLetter']);
                 Route::get('/cluster/denunciations', [AdminDenunciationController::class, 'cluster']);
                 Route::get('/denunciations/count/by_new_and_in_progress', [AdminDenunciationController::class, 'count_by_new_and_in_progress']);
                 Route::get('/denunciations/count/every_state_by_month_year', [AdminDenunciationController::class, 'count_every_state_by_month_year']);
@@ -116,9 +122,12 @@ Route::middleware([
         // Pelapor
         Route::middleware('pelapor')->group(function () {
             Route::prefix('/pelapor')->group(function () {
+                Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
+                Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
+                Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
                 Route::resource('denunciations', PelaporDenunciationController::class)->only([
-                    'index', 'store', 'show'
-                ]);
+                    'index', 'store', 'show', 'update', 'destroy'
+                ])->names(['update' => 'pelapor.denunciations.update', 'destroy' => 'pelapor.denunciations.destroy']);
                 Route::post('/denunciations/{id}', [PelaporDenunciationController::class, 'update']);
                 Route::get('/denunciations/count/in_progress', [PelaporDenunciationController::class, 'count_denunciation_in_progress']);
                 Route::get('/cluster/denunciations', [PelaporDenunciationController::class, 'cluster']);
@@ -138,6 +147,9 @@ Route::middleware([
         // Petugas
         Route::middleware('petugas')->group(function () {
             Route::prefix('/petugas')->group(function () {
+                Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
+                Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
+                Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
                 Route::resource('duties', PetugasDutyController::class)->only([
                     'index', 'show'
                 ]);

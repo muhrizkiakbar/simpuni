@@ -53,6 +53,9 @@ class DenunciationOutput extends ApiOutput
             'warna_bangunan' => $object->warna_bangunan,
             'jumlah_lantai' => $object->jumlah_lantai,
             'material_utama' => $object->material_utama,
+            'address_clasification' => (new AddressClasificationOutput())->renderJson($object->address_clasification ?? [], 'format', ['mode' => 'raw_data']),
+            'building_clasification' => (new BuildingClasificationOutput())->renderJson($object->building_clasification ?? [], 'format', ['mode' => 'raw_data']),
+            'subfunction_building' => (new SubfunctionBuildingOutput())->renderJson($object->subfunction_building ?? [], 'format', ['mode' => 'raw_data']),
             'user_pelapor' => $user_output->renderJson($object->user_pelapor ?? [], "format", [ "mode" => "raw_data"]) ?? [],
             'type_denunciation' => $type_denunciation_output->renderJson($object->type_denunciation ?? [], "format", [ "mode" => "raw_data" ]) ?? [],
             'function_building' => $function_building_output->renderJson($object->function_building ?? [], "format", [ "mode" => "raw_data"]) ?? [],
@@ -63,51 +66,25 @@ class DenunciationOutput extends ApiOutput
             'slug' => encrypt($object->id)
         ];
 
-        return $data;
+        return $data + $object->only([
+            'address_clasification_id', 'building_clasification_id', 'subfunction_building_id',
+            'ruas_jalan', 'sisi_bangunan', 'nomor_bangunan', 'nama_bangunan', 'tipe_bangunan',
+            'kategori_pemilik', 'jumlah_massa_bangunan', 'luas_bangunan', 'tinggi_bangunan',
+            'luas_basement', 'jumlah_lantai_basement', 'jumlah_unit', 'kapasitas_penghuni',
+            'tingkat_permanensi', 'jenis_permohonan', 'nomor_registrasi', 'nomor_dokumen_izin',
+            'status_nomor_slf', 'kategori_konsultan',
+        ]);
     }
 
     public function detail_format($object, $options = [])
     {
-        $user_output = new UserOutput();
-        $type_denunciation_output = new TypeDenunciationOutput();
-        $attachment_output = new AttachmentOutput();
-        $function_building_output = new FunctionBuildingOutput();
         $log_output = new LogDenunciationOutput();
         $duty_output = new DutyOutput();
 
-        $updated_at = Carbon::parse($object->updated_at);
-        $today = Carbon::now();
-        $diffDate = $today->diffInDays($updated_at);
-        if (in_array($object->state, ['teguran_lisan'])) {
-            $need_require_action = true;
-        } elseif (($diffDate * -1) > 14  && !in_array($object->state, ['reject', 'done', 'sent', 'diterima'])) {
-            $need_require_action = true;
-        } else {
-            $need_require_action = false;
-        };
-
-        $data = [
-            'id' => $object->id,
-            'alamat' => $object->alamat,
-            'kecamatan_id' => $object->kecamatan_id,
-            'kecamatan' => $object->kecamatan,
-            'kelurahan_id' => $object->keluarahan_id,
-            'kelurahan' => $object->kelurahan,
-            'longitude' => $object->longitude,
-            'latitude' => $object->latitude,
-            'catatan' => $object->catatan,
+        return $this->format($object, $options) + [
             'catatan_reject' => $object->catatan_reject,
-            'user_pelapor' => $user_output->renderJson($object->user_pelapor ?? [], "format", [ "mode" => "raw_data"]) ?? [],
-            'type_denunciation' => $type_denunciation_output->renderJson($object->type_denunciation ?? [], "format", [ "mode" => "raw_data" ]) ?? [],
-            'function_building' => $function_building_output->renderJson($object->function_building ?? [], "format", [ "mode" => "raw_data"]) ?? [],
-            'attachments' => $object->attachments->count() > 0 ? $attachment_output->renderJson($object->attachments, "format", ["mode" => "raw_many_data"]) : [],
             'logs' => $object->log_denunciations->count() > 0 ? $log_output->renderJson($object->log_denunciations, "format", ["mode" => "raw_many_data"]) : [],
             'duties' => $object->duties->count() > 0 ? $duty_output->renderJson($object->duties, "mini_format", ["mode" => "raw_many_data"]) : [],
-            'state' => $object->state,
-            'require_action' => $need_require_action,
-            'slug' => encrypt($object->id),
         ];
-
-        return $data;
     }
 }

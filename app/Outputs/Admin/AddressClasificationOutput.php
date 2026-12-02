@@ -14,6 +14,8 @@ class AddressClasificationOutput extends ApiOutput
             'K1' => $object->K1,
             'K2' => $object->K2,
             'nama_jalan' => $object->nama_jalan,
+            'warna' => $object->warna,
+            'ruas_ref' => $object->ruas_ref,
             'state' => $object->state,
             'slug' => encrypt($object->id),
             'deleted_at' => $object->deleted_at,

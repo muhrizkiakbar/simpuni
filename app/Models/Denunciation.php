@@ -19,6 +19,20 @@ class Denunciation extends Model
         'state' => 'sent',
     ];
 
+    protected $casts = [
+        'address_clasification_id' => 'integer',
+        'building_clasification_id' => 'integer',
+        'subfunction_building_id' => 'integer',
+        'jumlah_massa_bangunan' => 'integer',
+        'jumlah_lantai' => 'integer',
+        'jumlah_lantai_basement' => 'integer',
+        'jumlah_unit' => 'integer',
+        'kapasitas_penghuni' => 'integer',
+        'luas_bangunan' => 'decimal:2',
+        'tinggi_bangunan' => 'decimal:2',
+        'luas_basement' => 'decimal:2',
+    ];
+
     public function user_pelapor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_pelapor_id');
@@ -32,6 +46,21 @@ class Denunciation extends Model
     public function function_building(): BelongsTo
     {
         return $this->belongsTo(FunctionBuilding::class, 'function_building_id');
+    }
+
+    public function address_clasification(): BelongsTo
+    {
+        return $this->belongsTo(AddressClasification::class, 'address_clasification_id');
+    }
+
+    public function building_clasification(): BelongsTo
+    {
+        return $this->belongsTo(BuildingClasification::class, 'building_clasification_id');
+    }
+
+    public function subfunction_building(): BelongsTo
+    {
+        return $this->belongsTo(SubfunctionBuilding::class, 'subfunction_building_id');
     }
 
     public function duties(): HasMany

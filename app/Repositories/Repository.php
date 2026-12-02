@@ -16,7 +16,8 @@ class Repository
         }
 
         foreach ($params as $key => $value) {
-            if (!empty($value) && method_exists($this, $method = 'filterBy' . ucfirst($key))) {
+            $hasValue = !empty($value) || ($key === 'q' && $value === '0');
+            if ($hasValue && method_exists($this, $method = 'filterBy' . ucfirst($key))) {
                 $this->$method($query, $value);
             }
         }

@@ -86,7 +86,7 @@ abstract class ApiOutput
     public function convertUrlFormatStorage($url)
     {
         // Parse URL untuk mendapatkan path
-        $parsedUrl = parse_url($url);
+        $parsedUrl = parse_url(url($url));
 
         // Ambil path dari URL
         $path = $parsedUrl['path'] ?? '';
@@ -118,7 +118,11 @@ abstract class ApiOutput
         $pathParam = implode('-', $pathSegments) . "-$fileNameWithoutExt";
 
         // Buat URL baru dengan query parameters
-        $newUrl = "{$parsedUrl['scheme']}://{$parsedUrl['host']}/api/storage?path=$pathParam&extension=$extension";
+        $port = isset($parsedUrl['port']) ? ':' . $parsedUrl['port'] : '';
+        $newUrl = "{$parsedUrl['scheme']}://{$parsedUrl['host']}{$port}/api/storage?" . http_build_query([
+            'path' => $pathParam,
+            'extension' => $extension,
+        ]);
 
         return $newUrl;
     }

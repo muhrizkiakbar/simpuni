@@ -9,7 +9,7 @@ use App\Outputs\Admin\DenunciationOutput;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\Admin\Denunciations\WarningLetterRequest;
-use App\Models\Denunciation;
+use App\Http\Requests\Admin\Denunciations\InputRequest;
 use App\Services\DenunciationService;
 use App\Events\Duties\NewDutyEvent;
 use App\Services\DutyService;
@@ -28,32 +28,50 @@ class DenunciationController extends Controller
     //
     public function index(Request $request)
     {
-        $denunciations = $this->denunciationService->denunciations($request)->orderBy('updated_at', 'asc')->cursorPaginate(10);
+        $denunciations = $this->denunciationService->denunciations($request)
+            ->orderBy('updated_at')
+            ->orderBy('id')
+            ->cursorPaginate(10)
+            ->withQueryString();
 
         return $this->render_json_array(DenunciationOutput::class, "format", $denunciations);
     }
 
     public function show(string $id)
     {
-        $denunciation = $this->denunciationService->show(decrypt($id));
+        $denunciation = $this->denunciationService->findBySlug($id);
         return $this->render_json(DenunciationOutput::class, "detail_format", $denunciation);
     }
 
-    public function update(WarningLetterRequest $request, string $id)
+    public function store(InputRequest $request)
     {
-        $denunciation = Denunciation::find(decrypt($id));
+        $denunciation = $this->denunciationService->create($request);
+
+        return $this->render_json(DenunciationOutput::class, 'format', $denunciation);
+    }
+
+    public function update(InputRequest $request)
+    {
+        $denunciation = $this->denunciationService->update($request->report(), $request);
+
+        return $this->render_json(DenunciationOutput::class, 'format', $denunciation);
+    }
+
+    public function warningLetter(WarningLetterRequest $request, string $id)
+    {
+        $denunciation = $this->denunciationService->findBySlug($id);
         list($denunciation, $duty) = $this->denunciationService->warning_letter($denunciation, $request);
 
         return $this->render_json(
             DenunciationOutput::class,
             "detail_format",
-            $denunciation->load('log_denunciations', 'attachments')
+            $denunciation->load('log_denunciations', 'attachments', 'duties.user_petugas', 'duties.user_admin', 'duties.attachments')
         );
     }
 
     public function destroy(string $id)
     {
-        $denunciation = Denunciation::find(decrypt($id));
+        $denunciation = $this->denunciationService->findBySlug($id);
 
         $this->denunciationService->delete($denunciation);
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\DenunciationException;
+use App\Http\Requests\Admin\Denunciations\InputRequest;
 use App\Jobs\SendNotificationAdminNewDenunciation;
 use App\Models\Attachment;
 use Illuminate\Support\Facades\Storage;
@@ -15,11 +16,21 @@ use App\Models\LogDenunciation;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 
 class DenunciationService extends ApplicationService
 {
+    private const REPORT_RELATIONS = [
+        'attachments', 'function_building', 'type_denunciation', 'user_pelapor',
+        'address_clasification', 'building_clasification', 'subfunction_building',
+    ];
+
     protected $denunciationRepository;
     protected $currentUser;
 
@@ -31,118 +42,134 @@ class DenunciationService extends ApplicationService
 
     public function denunciations(Request $request)
     {
-        $denunciations = $this->denunciationRepository->filter($request->all(), ["attachments", "function_building", "type_denunciation", "user_pelapor"]);
+        $denunciations = $this->denunciationRepository->filter($request->all(), self::REPORT_RELATIONS);
+        if ($this->currentUser->type_user === 'pelapor') {
+            $denunciations->where('user_pelapor_id', $this->currentUser->id);
+        }
         return $denunciations;
     }
 
-    public function create($request)
+    public function create(InputRequest $request)
     {
-        $request_input = $request->merge(
-            [
-                'user_pelapor_id' => $this->currentUser->id,
-                'state' => 'sent'
-            ]
-        );
-        $request_input = $request->except('attachments');
+        $stored = [];
+        try {
+            $denunciation = DB::transaction(function () use ($request, &$stored) {
+                $denunciation = new Denunciation($this->inputAttributes($request));
+                $denunciation->user_pelapor_id = $this->currentUser->id;
+                $denunciation->state = 'sent';
+                $denunciation->save();
+                $this->storePhotos($denunciation, $request->file('attachments') ?? [], $stored);
 
-        $denunciation = new Denunciation();
-        $denunciation = $denunciation->create(
-            $request_input
-        );
-
-        if (!empty($request->attachments) && $request->hasFile('attachments')) {
-            foreach ($request['attachments'] as $file) {
-                $filePath = $file->store('denunciations', 'public');
-
-                $denunciation->attachments()->create([
-                    'file_name' => $file->getClientOriginalName(),
-                    'file_path' => $filePath,
-                    'mime_type' => $file->getMimeType(),
-                    'size' => $file->getSize(),
-                ]);
-            }
+                return $denunciation;
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupFiles($stored);
+            throw $exception;
         }
-
+        // Dispatch only after the report and its attachments commit successfully.
         SendNotificationAdminNewDenunciation::dispatch($denunciation->id);
 
-        return $denunciation;
+        return $denunciation->load(self::REPORT_RELATIONS);
     }
 
-    public function update(Denunciation $denunciation, $request)
+    public function update(Denunciation $denunciation, InputRequest $request)
     {
+        $stored = [];
+        $removed = [];
         try {
-            if ($denunciation->state != 'sent' && $request['state'] == 'cancel') {
-                throw new DenunciationException("Tidak bisa membatalkan laporan.");
-            }
+            $denunciation = DB::transaction(function () use ($denunciation, $request, &$stored, &$removed) {
+                $current = $this->reportQuery()->whereKey($denunciation->id)->lockForUpdate()->firstOrFail();
+                if ($request->isCancellation()) {
+                    if ($current->state !== 'sent') {
+                        throw new HttpResponseException(response()->json(['error' => 'Tidak bisa membatalkan laporan.'], 400));
+                    }
+                    $current->state = 'cancel';
+                    $current->save();
 
-            $request_input = $request->merge(
-                [
-                    'user_pelapor_id' => $this->currentUser->id,
-                ]
-            );
-            $request_input = $request->except('attachments');
-
-
-            $denunciation->update(
-                $request_input
-            );
-
-
-            if (!empty($request->delete_attachment_ids)) {
-                $denunciation->attachments()->where('attachable_type', 'App\Models\Denunciation')->whereIn('attachments.id', $request->delete_attachment_ids)->delete();
-            }
-
-            if (!empty($request->attachments) && $request->hasFile('attachments')) {
-
-                foreach ($request['attachments'] as $file) {
-                    $filePath = $file->store('denunciations', 'public');
-
-                    $denunciation->attachments()->create([
-                        'file_name' => $file->getClientOriginalName(),
-                        'file_path' => $filePath,
-                        'mime_type' => $file->getMimeType(),
-                        'size' => $file->getSize(),
-                    ]);
+                    return $current;
                 }
-            }
+                $deleteIds = $request->validated('delete_attachment_ids') ?? [];
+                $deletions = $current->attachments()->whereIn('id', $deleteIds)->get();
+                if ($deletions->count() !== count($deleteIds)) {
+                    throw ValidationException::withMessages(['delete_attachment_ids' => 'Foto tidak ditemukan pada laporan ini.']);
+                }
+                $files = $request->file('attachments') ?? [];
+                if ($current->attachments()->count() - $deletions->count() + count($files) > 4) {
+                    throw ValidationException::withMessages(['attachments' => 'Maksimal 4 foto tersimpan per laporan.']);
+                }
+                $current->fill($this->inputAttributes($request));
+                $current->save();
+                $removed = $deletions->pluck('file_path')->all();
+                $current->attachments()->whereIn('id', $deletions->modelKeys())->delete();
+                $this->storePhotos($current, $files, $stored);
 
-            return $denunciation;
-        } catch (DenunciationException $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
-        } catch (Exception $e) {
-            throw new Exception('Something went wrong.');
+                return $current;
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupFiles($stored);
+            throw $exception;
         }
+        $this->cleanupFiles($removed);
+
+        return $denunciation->load(self::REPORT_RELATIONS);
     }
 
     public function delete(Denunciation $denunciation)
     {
+        $paths = [];
+        DB::transaction(function () use ($denunciation, &$paths) {
+            $current = $this->reportQuery()->whereKey($denunciation->id)->lockForUpdate()->firstOrFail();
+            $duties = $current->duties()->get(['id', 'foto', 'surat_tugas']);
+            $attachments = Attachment::where('attachable_type', Duty::class)->whereIn('attachable_id', $duties->modelKeys());
+            $paths = array_merge(
+                $current->attachments()->pluck('file_path')->all(),
+                $attachments->pluck('file_path')->all(),
+                $duties->pluck('foto')->all(),
+                $duties->pluck('surat_tugas')->all(),
+            );
+            $attachments->delete();
+            $current->attachments()->delete();
+            $current->duties()->delete();
+            $current->log_denunciations()->delete();
+            $current->delete();
+        });
+        $this->cleanupFiles($paths);
+
+        return $denunciation;
+    }
+
+    private function inputAttributes(InputRequest $request): array
+    {
+        return array_diff_key($request->validated(), array_flip(['attachments', 'delete_attachment_ids']));
+    }
+
+    private function storePhotos(Denunciation $denunciation, array $files, array &$stored): void
+    {
+        foreach ($files as $file) {
+            $path = $file->store('denunciations', 'public');
+            if (! is_string($path) || $path === '') {
+                throw new \RuntimeException('Foto gagal disimpan.');
+            }
+            $stored[] = $path;
+            $denunciation->attachments()->create([
+                'file_name' => $file->getClientOriginalName(), 'file_path' => $path,
+                'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+            ]);
+        }
+    }
+
+    private function cleanupFiles(array $paths): void
+    {
+        $paths = array_values(array_filter(array_unique($paths)));
+        if ($paths === []) {
+            return;
+        }
         try {
-            $duties = $denunciation->duties();
-
-            $attachment_duties =
-                Attachment::where('attachable_type', '=', "App\Models\Duty")
-                    ->whereIn('attachable_id', $duties->pluck('id'))
-                    ->pluck('file_path');
-            Storage::delete($attachment_duties->toArray());
-
-            Attachment::whereIn('attachable_id', $duties->pluck('id'))
-                ->where('attachable_type', '=', "App\Models\Duty")
-                ->delete();
-
-
-            $file_paths = $denunciation->attachments()->pluck('file_path');
-            Storage::delete($file_paths->toArray());
-            $denunciation->attachments()->delete();
-
-            $duties->delete();
-            $denunciation->log_denunciations()->delete();
-            $denunciation->delete();
-
-            return $denunciation;
-        } catch (DenunciationException $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
-        } catch (Exception $e) {
-            throw new Exception('Something went wrong.');
+            if (! Storage::disk('public')->delete($paths)) {
+                Log::warning('Pembersihan file pelaporan belum tuntas.', ['file_count' => count($paths)]);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Pembersihan file pelaporan gagal.', ['file_count' => count($paths)]);
         }
     }
 
@@ -204,15 +231,33 @@ class DenunciationService extends ApplicationService
 
     public function show(string $id)
     {
-        return Denunciation::find($id)->load(
-            'user_pelapor',
-            'type_denunciation',
-            'function_building',
-            'attachments',
-            'log_denunciations',
-            'duties.user_petugas',
-            'duties.user_petugas'
-        );
+        return $this->reportQuery()->findOrFail($id)->load(array_merge(self::REPORT_RELATIONS, [
+            'log_denunciations', 'duties.user_petugas', 'duties.user_admin', 'duties.attachments',
+        ]));
+    }
+
+    public function findBySlug(string $slug): Denunciation
+    {
+        try {
+            $id = decrypt($slug);
+        } catch (DecryptException $exception) {
+            abort(404);
+        }
+        if (! is_int($id) && ! (is_string($id) && ctype_digit($id))) {
+            abort(404);
+        }
+
+        return $this->show((string) $id);
+    }
+
+    private function reportQuery()
+    {
+        $query = Denunciation::query();
+        if ($this->currentUser->type_user === 'pelapor') {
+            $query->where('user_pelapor_id', $this->currentUser->id);
+        }
+
+        return $query;
     }
 
     //API count pelaporan baru dan count pelaporan dalam proses (gabung)

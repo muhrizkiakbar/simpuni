@@ -32,6 +32,8 @@ class AddressClasificationService extends ApplicationService
         $address_clasification->K1 = $request['K1'];
         $address_clasification->K2 = $request['K2'];
         $address_clasification->nama_jalan = $request['nama_jalan'];
+        $address_clasification->warna = $request['warna'];
+        $address_clasification->ruas_ref = $request['ruas_ref'];
         $address_clasification->save();
 
         return $address_clasification;
@@ -43,6 +45,8 @@ class AddressClasificationService extends ApplicationService
         $address_clasification->K1 = $request['K1'];
         $address_clasification->K2 = $request['K2'];
         $address_clasification->nama_jalan = $request['nama_jalan'];
+        $address_clasification->warna = $request['warna'];
+        $address_clasification->ruas_ref = $request['ruas_ref'];
         $address_clasification->save();
 
         return $address_clasification;

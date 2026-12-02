@@ -2,9 +2,8 @@
 
 namespace App\Repositories;
 
-use Carbon\Carbon;
 use App\Models\Denunciation;
-use App\Repositories\Repository;
+use Carbon\Carbon;
 
 class Denunciations extends Repository
 {
@@ -13,9 +12,97 @@ class Denunciations extends Repository
         $this->model = Denunciation::query();
     }
 
+    public function filter(array $params, array $withRelationships = [], array $loadRelationships = [])
+    {
+        return parent::filter(array_filter($params, 'is_scalar'), $withRelationships, $loadRelationships);
+    }
+
     protected function filterByAlamat($query, $value)
     {
         $query->where('alamat', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByQ($query, $value)
+    {
+        $pattern = '%'.$value.'%';
+
+        $query->where(function ($query) use ($pattern) {
+            $query->whereAny([
+                'alamat', 'kecamatan', 'kelurahan', 'ruas_jalan', 'nomor_bangunan',
+                'nama_bangunan', 'pemilik_bangunan', 'nomor_registrasi',
+                'nomor_dokumen_izin', 'jenis_permohonan', 'status_nomor_slf',
+            ], 'like', $pattern)
+                ->orWhereHas('type_denunciation', fn ($query) => $query->where('name', 'like', $pattern))
+                ->orWhereHas('function_building', fn ($query) => $query->where('name', 'like', $pattern))
+                ->orWhereHas('address_clasification', fn ($query) => $query->whereAny(['kode_klasifikasi', 'nama_jalan'], 'like', $pattern))
+                ->orWhereHas('building_clasification', fn ($query) => $query->where('nama', 'like', $pattern))
+                ->orWhereHas('subfunction_building', fn ($query) => $query->where('nama', 'like', $pattern));
+        });
+    }
+
+    protected function filterByType_Denunciation_Id($query, $value)
+    {
+        $query->where('type_denunciation_id', $value);
+    }
+
+    protected function filterByFunction_Building_Id($query, $value)
+    {
+        $query->where('function_building_id', $value);
+    }
+
+    protected function filterByAddress_Clasification_Id($query, $value)
+    {
+        $query->where('address_clasification_id', $value);
+    }
+
+    protected function filterByBuilding_Clasification_Id($query, $value)
+    {
+        $query->where('building_clasification_id', $value);
+    }
+
+    protected function filterBySubfunction_Building_Id($query, $value)
+    {
+        $query->where('subfunction_building_id', $value);
+    }
+
+    protected function filterByRuas_Jalan($query, $value)
+    {
+        $query->where('ruas_jalan', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByNomor_Bangunan($query, $value)
+    {
+        $query->where('nomor_bangunan', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByNama_Bangunan($query, $value)
+    {
+        $query->where('nama_bangunan', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByPemilik_Bangunan($query, $value)
+    {
+        $query->where('pemilik_bangunan', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByNomor_Registrasi($query, $value)
+    {
+        $query->where('nomor_registrasi', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByNomor_Dokumen_Izin($query, $value)
+    {
+        $query->where('nomor_dokumen_izin', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByJenis_Permohonan($query, $value)
+    {
+        $query->where('jenis_permohonan', 'like', '%'.$value.'%');
+    }
+
+    protected function filterByStatus_Nomor_Slf($query, $value)
+    {
+        $query->where('status_nomor_slf', 'like', '%'.$value.'%');
     }
 
     protected function filterByUser_Pelapor_Id($query, $value)
@@ -45,12 +132,10 @@ class Denunciations extends Repository
 
     protected function filterByBulan_Tahun($query, $value)
     {
-        $value = $carbonDate = Carbon::createFromFormat('d-m-Y', $value);
-        $month = $carbonDate->month;
-        $year = $carbonDate->year;
+        $start = Carbon::createFromFormat('d-m-Y', $value)->startOfMonth();
 
-        $query->whereMonth('created_at', $month)
-              ->whereYear('created_at', $year);
+        $query->where('created_at', '>=', $start)
+            ->where('created_at', '<', $start->copy()->addMonth());
     }
 
     protected function filterByRequire_Action($query, $value)

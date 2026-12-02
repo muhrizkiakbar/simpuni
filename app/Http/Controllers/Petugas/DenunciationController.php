@@ -9,7 +9,6 @@ use App\Exports\DenunciationsExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\Admin\Denunciations\InputRequest;
-use App\Models\Denunciation;
 use App\Services\DenunciationService;
 
 class DenunciationController extends Controller
@@ -23,29 +22,30 @@ class DenunciationController extends Controller
 
     public function index(Request $request)
     {
-        $denunciations = $this->denunciationService->denunciations($request)->cursorPaginate(10);
+        $denunciations = $this->denunciationService->denunciations($request)
+            ->cursorPaginate(10)
+            ->withQueryString();
 
         return $this->render_json_array(DenunciationOutput::class, "format", $denunciations);
     }
 
     public function show(string $id)
     {
-        $denunciation = $this->denunciationService->show(decrypt($id));
+        $denunciation = $this->denunciationService->findBySlug($id);
         return $this->render_json(DenunciationOutput::class, "format", $denunciation);
     }
 
     public function store(InputRequest $request)
     {
         $denunciation = $this->denunciationService->create($request);
-        return $this->render_json(DenunciationOutput::class, "format", $denunciation->load('attachments'));
+        return $this->render_json(DenunciationOutput::class, "format", $denunciation);
     }
 
-    public function update(InputRequest $request, string $id)
+    public function update(InputRequest $request)
     {
-        $denunciation = Denunciation::find(decrypt($id));
-        $denunciation = $this->denunciationService->update($denunciation, $request);
+        $denunciation = $this->denunciationService->update($request->report(), $request);
 
-        return $this->render_json(DenunciationOutput::class, "format", $denunciation->load('attachments'));
+        return $this->render_json(DenunciationOutput::class, "format", $denunciation);
     }
 
     public function export_excel(Request $request)

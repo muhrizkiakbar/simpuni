@@ -27,6 +27,8 @@ class AddressClasificationRequest extends FormRequest
             'K1' => ['required', 'string', 'max:255'],
             'K2' => ['required', 'string', 'max:255'],
             'nama_jalan' => ['required', 'string', 'max:255'],
+            'warna' => ['required', 'string', 'max:255'],
+            'ruas_ref' => ['required', 'string', 'max:255'],
         ];
     }
 }
