@@ -11,6 +11,7 @@ use App\Services\ApplicationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
+use RuntimeException;
 use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 
@@ -97,40 +98,57 @@ class BuildingService extends ApplicationService
 
     public function show(string $id)
     {
-        return Building::with(self::BUILDING_RELATIONS)->find($id);
+        return Building::with(array_merge(self::BUILDING_RELATIONS, ['building_imb', 'building_pbg']))->find($id);
     }
 
     public function create($request)
     {
-        $building = new Building();
-        $building->fill($this->validatedAttributes($request));
-        $building->created_by_user_id = $this->currentUser->id;
+        $stored = [];
+
+        try {
+            $building = DB::transaction(function () use ($request, &$stored) {
+                $building = new Building();
+                $building->fill($this->validatedAttributes($request));
+                $building->created_by_user_id = $this->currentUser->id;
+
+                if ($this->currentUser->type_user == 'konsultan') {
+                    $building->state = 'waiting';
+                }
+
+                foreach (['foto', 'dokumen'] as $field) {
+                    if ($request->hasFile($field)) {
+                        $path = $request->file($field)->store('buildings/'.$field, 'public');
+
+                        if ($path === false) {
+                            throw new RuntimeException('Gagal menyimpan lampiran bangunan.');
+                        }
+
+                        $stored[] = $path;
+                        $building->setAttribute($field, $path);
+                    }
+                }
+
+                $building->save();
+
+                $validated = method_exists($request, 'validated') ? $request->validated() : [];
+
+                foreach (['building_imb', 'building_pbg'] as $relation) {
+                    $building->setRelation($relation, $building->{$relation}()->createMany($validated[$relation] ?? []));
+                }
+
+                return $building;
+            });
+        } catch (Throwable $exception) {
+            if ($stored !== []) {
+                Storage::disk('public')->delete($stored);
+            }
+
+            throw $exception;
+        }
 
         if ($this->currentUser->type_user == 'konsultan') {
-            $building->state = 'waiting';
-            $building->save();
-
-            SendNotificationAdminNewBuilding::dispatch($building->id);
+            SendNotificationAdminNewBuilding::dispatch($building->id)->afterCommit();
         }
-
-
-        if (!empty($request->file('foto')) && $request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $filePath = $file->store('buildings/foto', 'public');
-
-            $building->foto = $filePath;
-            $building->save();
-        }
-
-        if (!empty($request->dokumen) && $request->hasFile('dokumen')) {
-            $file = $request->file('dokumen');
-            $filePath = $file->store('buildings/dokumen', 'public');
-
-            $building->dokumen = $filePath;
-            $building->save();
-        }
-
-        $building->save();
 
         return $building;
     }

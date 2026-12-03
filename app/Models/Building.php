@@ -40,6 +40,16 @@ class Building extends Model
         return $this->hasMany(Denunciation::class);
     }
 
+    public function building_imb(): HasMany
+    {
+        return $this->hasMany(BuildingImb::class, 'building_id');
+    }
+
+    public function building_pbg(): HasMany
+    {
+        return $this->hasMany(BuildingPbg::class, 'building_id');
+    }
+
     public function updated_by_user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by_user_id');

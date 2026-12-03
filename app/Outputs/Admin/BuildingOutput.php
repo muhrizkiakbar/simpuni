@@ -91,4 +91,12 @@ class BuildingOutput extends ApiOutput
 
         return $data;
     }
+
+    public function detail_format($object, $options = [])
+    {
+        return $this->format($object, $options) + [
+            'building_imb' => (new BuildingImbOutput())->renderJson($object->building_imb, 'format', ['mode' => 'raw_many_data']),
+            'building_pbg' => (new BuildingPbgOutput())->renderJson($object->building_pbg, 'format', ['mode' => 'raw_many_data']),
+        ];
+    }
 }

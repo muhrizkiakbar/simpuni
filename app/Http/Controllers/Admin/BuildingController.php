@@ -6,6 +6,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\BuildingsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BuildingRequest;
+use App\Http\Requests\Admin\CreateBuildingRequest;
 use App\Models\Building;
 use App\Outputs\Admin\BuildingOutput;
 use App\Services\BuildingService;
@@ -29,24 +30,25 @@ class BuildingController extends Controller
         return $this->render_json_array(BuildingOutput::class, "format", $buildings);
     }
 
-    public function store(BuildingRequest $request)
+    public function store(CreateBuildingRequest $request)
     {
         $building = $this->buildingService->create($request);
-        return $this->render_json(BuildingOutput::class, "format", $building);
+        return $this->render_json(BuildingOutput::class, "detail_format", $building);
     }
 
     public function show(string $id)
     {
         $building = $this->buildingService->show(decrypt($id));
-        return $this->render_json(BuildingOutput::class, "format", $building);
+        return $this->render_json(BuildingOutput::class, "detail_format", $building);
     }
 
     public function update(BuildingRequest $request, string $id)
     {
         $building = Building::find(decrypt($id));
         $building = $this->buildingService->update($building, $request);
+        $building->load(['building_imb', 'building_pbg']);
 
-        return $this->render_json(BuildingOutput::class, "format", $building);
+        return $this->render_json(BuildingOutput::class, "detail_format", $building);
     }
 
     public function destroy(string $id)

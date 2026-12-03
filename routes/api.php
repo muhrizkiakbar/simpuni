@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\FunctionBuildingController as AdminFunctionBuildi
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\TypeDenunciationController as AdminTypeDenunciationController;
 use App\Http\Controllers\Admin\BuildingController as AdminBuildingController;
+use App\Http\Controllers\Admin\BuildingPermitController as AdminBuildingPermitController;
 use App\Http\Controllers\Admin\DenunciationAppealController as AdminDenunciationAppealController;
 use App\Http\Controllers\Admin\DenunciationController as AdminDenunciationController;
 use App\Http\Controllers\Admin\ArchiveFileController as AdminArchiveFileController;
@@ -97,6 +98,13 @@ Route::middleware([
                 Route::post('/buildings/{id}', [AdminBuildingController::class, 'update'])->middleware('auth:sanctum');
                 Route::get('/buildings/count/building_permit', [AdminBuildingController::class, 'count_building_permit'])->middleware('auth:sanctum');
                 Route::get('/buildings/export/excel', [AdminBuildingController::class, 'export_excel']);
+
+                Route::post('/buildings/{slug}/building_imb', [AdminBuildingPermitController::class, 'storeImb']);
+                Route::patch('/buildings/{slug}/building_imb/{slug_imb}', [AdminBuildingPermitController::class, 'updateImb']);
+                Route::delete('/buildings/{slug}/building_imb/{slug_imb}', [AdminBuildingPermitController::class, 'destroyImb']);
+                Route::post('/buildings/{slug}/building_pbg', [AdminBuildingPermitController::class, 'storePbg']);
+                Route::patch('/buildings/{slug}/building_pbg/{slug_pbg}', [AdminBuildingPermitController::class, 'updatePbg']);
+                Route::delete('/buildings/{slug}/building_pbg/{slug_pbg}', [AdminBuildingPermitController::class, 'destroyPbg']);
 
                 Route::resource('archive_files', AdminArchiveFileController::class)->only([
                     'index', 'store', 'destroy', 'show'
