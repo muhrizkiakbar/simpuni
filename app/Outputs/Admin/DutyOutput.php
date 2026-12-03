@@ -44,6 +44,26 @@ class DutyOutput extends ApiOutput
     }
 
 
+    public function detail_format($object, $options = [])
+    {
+        $building = $object->denunciation?->building;
+
+        return $this->format($object, $options) + [
+            'building' => $building === null ? null : [
+                'id' => $building->id,
+                'slug' => encrypt($building->id),
+                'name' => $building->name,
+                'keterangan_pengguna' => $building->keterangan_pengguna,
+                'klasifikasi_tingkat_risiko' => $building->klasifikasi_tingkat_risiko,
+                'kelas_bgn' => $building->kelas_bgn,
+                'updated_at' => $building->updated_at,
+                'building_imb' => (new BuildingImbOutput())->renderJson($building->building_imb, 'format', ['mode' => 'raw_many_data']),
+                'building_pbg' => (new BuildingPbgOutput())->renderJson($building->building_pbg, 'format', ['mode' => 'raw_many_data']),
+            ],
+            'building_snapshot' => $object->getRelation('building_submission_snapshot'),
+        ];
+    }
+
     public function mini_format($object, $options = [])
     {
         $attachment_output = new AttachmentOutput();
