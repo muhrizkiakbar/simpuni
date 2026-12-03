@@ -23,7 +23,13 @@ class BuildingRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'nomor_dokumen_bangunan' => ['nullable','string'],
+            'status_imb' => ['nullable', 'boolean'],
+            'status_pbg' => ['nullable', 'boolean'],
+            'status_slf' => ['nullable', 'boolean'],
+            'status_dok' => ['nullable', 'boolean'],
             'alamat' => [ 'nullable','string' ],
+            'sisi_bangunan' => ['nullable', 'string', 'max:255'],
+            'ruas_jalan' => ['nullable', 'string', 'max:255'],
             'kecamatan_id' => [ 'nullable','string', 'max:15'  ],
             'kecamatan' => [ 'nullable','string', 'max:255'  ],
             'kelurahan_id' => [ 'nullable', 'string', 'max:15'  ],

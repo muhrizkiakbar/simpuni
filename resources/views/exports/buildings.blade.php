@@ -41,6 +41,12 @@
         <th>Latitude</th>
         <th>Tanggal Diubah</th>
         <th>Diubah Oleh</th>
+        <th>Sisi Bangunan</th>
+        <th>Ruas Jalan</th>
+        <th>Status IMB</th>
+        <th>Status PBG</th>
+        <th>Status SLF</th>
+        <th>Status DOK</th>
     </tr>
     </thead>
     <tbody>
@@ -86,6 +92,12 @@
             <td>{{ $building->latitude }}</td>
             <td>{{ $building->updated_at->format('d-m-Y H:i:s') }}</td>
             <td>{{ $building->updated_by_user->name ?? null }}</td>
+            <td>{{ $building->sisi_bangunan }}</td>
+            <td>{{ $building->ruas_jalan }}</td>
+            <td>{{ $building->status_imb === null ? null : (int) $building->status_imb }}</td>
+            <td>{{ $building->status_pbg === null ? null : (int) $building->status_pbg }}</td>
+            <td>{{ $building->status_slf === null ? null : (int) $building->status_slf }}</td>
+            <td>{{ $building->status_dok === null ? null : (int) $building->status_dok }}</td>
         </tr>
     @endforeach
     </tbody>

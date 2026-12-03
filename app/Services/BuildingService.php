@@ -26,6 +26,10 @@ class BuildingService extends ApplicationService
 
     private const PERSISTED_FIELDS = [
         'nomor_dokumen_bangunan',
+        'status_imb',
+        'status_pbg',
+        'status_slf',
+        'status_dok',
         'nomor_bangunan',
         'rw',
         'rt',
@@ -34,6 +38,8 @@ class BuildingService extends ApplicationService
         'subfunction_building_id',
         'name',
         'alamat',
+        'sisi_bangunan',
+        'ruas_jalan',
         'kecamatan_id',
         'kecamatan',
         'kelurahan_id',

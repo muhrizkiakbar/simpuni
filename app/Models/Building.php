@@ -23,6 +23,10 @@ class Building extends Model
     protected $casts = [
         'address_clasification_id' => 'integer',
         'subfunction_building_id' => 'integer',
+        'status_imb' => 'boolean',
+        'status_pbg' => 'boolean',
+        'status_slf' => 'boolean',
+        'status_dok' => 'boolean',
         'jumlah_massa_bangunan' => 'integer',
         'jumlah_lantai_basement' => 'integer',
         'jumlah_unit' => 'integer',
