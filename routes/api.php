@@ -201,6 +201,13 @@ Route::middleware([
                 Route::post('/buildings/{id}', [PetugasBuildingController::class, 'update']);
                 Route::delete('/buildings/{id}', [PetugasBuildingController::class, 'destroy']);
 
+                Route::post('/buildings/{slug}/building_imb', [AdminBuildingPermitController::class, 'storeImb']);
+                Route::patch('/buildings/{slug}/building_imb/{slug_imb}', [AdminBuildingPermitController::class, 'updateImb']);
+                Route::delete('/buildings/{slug}/building_imb/{slug_imb}', [AdminBuildingPermitController::class, 'destroyImb']);
+                Route::post('/buildings/{slug}/building_pbg', [AdminBuildingPermitController::class, 'storePbg']);
+                Route::patch('/buildings/{slug}/building_pbg/{slug_pbg}', [AdminBuildingPermitController::class, 'updatePbg']);
+                Route::delete('/buildings/{slug}/building_pbg/{slug_pbg}', [AdminBuildingPermitController::class, 'destroyPbg']);
+
                 Route::resource('archive_files', ArchiveFileController::class)->only([
                     'index', 'show'
                 ]);

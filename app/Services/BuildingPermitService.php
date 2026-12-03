@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Building;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class BuildingPermitService extends ApplicationService
 {
@@ -41,7 +42,14 @@ class BuildingPermitService extends ApplicationService
 
     private function resolveBuilding(string $slug): Building
     {
-        return Building::findOrFail($this->decryptId($slug));
+        $query = Building::query();
+        $user = Auth::user();
+
+        if ($user?->type_user === 'konsultan') {
+            $query->where('created_by_user_id', $user->id);
+        }
+
+        return $query->findOrFail($this->decryptId($slug));
     }
 
     private function decryptId(string $slug): int|string
