@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use App\Http\Controllers\Auth\AuthorizationController;
 use App\Http\Controllers\DenunciationAppealController;
-use App\Http\Controllers\DenunciationCatalogController;
+use App\Http\Controllers\CatalogLookupController;
 use App\Http\Controllers\BuildingLookupController;
 // Admin
 use App\Http\Controllers\Admin\AddressClasificationController as AdminAddressClasificationController;
@@ -47,7 +47,9 @@ Route::middleware([
         Route::post('logout', [AuthorizationController::class, 'logout'])->middleware('auth:sanctum');
         Route::get('me', [AuthorizationController::class, 'me'])->middleware('auth:sanctum');
         Route::post('change_profile', [AuthorizationController::class, 'change_profile'])->middleware('auth:sanctum');
-        Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
+        Route::get('address_clasifications', [CatalogLookupController::class, 'addressClasifications']);
+        Route::get('building_clasifications', [CatalogLookupController::class, 'buildingClasifications']);
+        Route::get('subfunction_buildings', [CatalogLookupController::class, 'subfunctionBuildings']);
         Route::get('buildings/without_document', [BuildingLookupController::class, 'withoutDocumentNumber']);
 
         Route::get('/storage', function (Request $request) {
@@ -108,11 +110,6 @@ Route::middleware([
                 Route::resource('denunciations', AdminDenunciationController::class)->only([
                     'index', 'store', 'show', 'update', 'destroy'
                 ])->names(['store' => 'admin.denunciations.store', 'update' => 'admin.denunciations.update']);
-                Route::prefix('denunciations/options')->group(function () {
-                    Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
-                    Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
-                    Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
-                });
                 Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'warningLetter']);
                 Route::prefix('denunciations/{denunciation}/sanggah')->name('admin.denunciations.sanggah.')->group(function () {
                     Route::get('/', [AdminDenunciationAppealController::class, 'show'])->name('show');
@@ -135,9 +132,6 @@ Route::middleware([
         // Pelapor
         Route::middleware('pelapor')->group(function () {
             Route::prefix('/pelapor')->group(function () {
-                Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
-                Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
-                Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
                 Route::resource('denunciations', PelaporDenunciationController::class)->only([
                     'index', 'store', 'show', 'update', 'destroy'
                 ])->names(['update' => 'pelapor.denunciations.update', 'destroy' => 'pelapor.denunciations.destroy']);
@@ -160,9 +154,6 @@ Route::middleware([
         // Petugas
         Route::middleware('petugas')->group(function () {
             Route::prefix('/petugas')->group(function () {
-                Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
-                Route::get('building_clasifications', [DenunciationCatalogController::class, 'buildingClasifications']);
-                Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
                 Route::resource('duties', PetugasDutyController::class)->only([
                     'index', 'show'
                 ]);

@@ -10,7 +10,7 @@ use App\Repositories\BuildingClasifications;
 use App\Repositories\SubfunctionBuildings;
 use Illuminate\Http\Request;
 
-class DenunciationCatalogController extends Controller
+class CatalogLookupController extends Controller
 {
     public function __construct(
         private AddressClasifications $addressClasificationsRepository,
