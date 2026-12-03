@@ -24,7 +24,7 @@ class StoreDenunciationAppealRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode' => ['bail', 'required', 'string', 'regex:/\A[0-9a-f]{32}\z/i'],
+            'kode' => ['bail', 'required', 'string', 'regex:/\A(?:[a-z0-9]{10}|[0-9a-f]{32})\z/i'],
             'keterangan' => ['required', 'string', 'max:2000'],
             'dokumen' => ['required', 'array', 'list', 'min:1', 'max:5'],
             'dokumen.*' => ['bail', 'required', 'file', 'max:5120', 'mimetypes:application/pdf'],
@@ -35,7 +35,7 @@ class StoreDenunciationAppealRequest extends FormRequest
     {
         return [
             'kode.required' => 'Masukkan kode sanggah dari lembar teguran.',
-            'kode.regex' => 'Kode sanggah harus terdiri dari 32 karakter heksadesimal.',
+            'kode.regex' => 'Kode sanggah harus terdiri dari 10 karakter huruf/angka, atau 32 karakter heksadesimal untuk kode lama.',
             'keterangan.required' => 'Isi keterangan sanggah.',
             'keterangan.max' => 'Keterangan maksimal 2.000 karakter.',
             'dokumen.required' => 'Lampirkan minimal satu dokumen PDF.',

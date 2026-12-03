@@ -49,6 +49,8 @@ class DenunciationOutput extends ApiOutput
             'kecamatan' => $object->kecamatan,
             'kelurahan_id' => $object->kelurahan_id,
             'kelurahan' => $object->kelurahan,
+            'rt' => $object->rt,
+            'rw' => $object->rw,
             'longitude' => $object->longitude,
             'latitude' => $object->latitude,
             'catatan' => $object->catatan,

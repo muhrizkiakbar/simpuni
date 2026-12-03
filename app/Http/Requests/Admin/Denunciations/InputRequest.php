@@ -38,6 +38,8 @@ class InputRequest extends FormRequest
             'kecamatan' => ['required', 'string', 'max:255'],
             'kelurahan_id' => ['required', 'string', 'max:15'],
             'kelurahan' => ['required', 'string', 'max:255'],
+            'rt' => ['nullable', 'string', 'max:255'],
+            'rw' => ['nullable', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'catatan' => ['nullable', 'string', 'max:255'],

@@ -10,6 +10,8 @@
         <th>Alamat</th>
         <th>Kecamatan</th>
         <th>Kelurahan</th>
+        <th>RT</th>
+        <th>RW</th>
         <th>Longitude</th>
         <th>Latitude</th>
         <th>Warna Bangunan</th>
@@ -59,6 +61,8 @@
             <td data-type="s">{{ $denunciation->alamat }}</td>
             <td data-type="s">{{ $denunciation->kecamatan }}</td>
             <td data-type="s">{{ $denunciation->kelurahan }}</td>
+            <td data-type="s">{{ $denunciation->rt }}</td>
+            <td data-type="s">{{ $denunciation->rw }}</td>
             <td>{{ $denunciation->longitude }}</td>
             <td>{{ $denunciation->latitude }}</td>
             <td data-type="s">{{ $denunciation->warna_bangunan }}</td>

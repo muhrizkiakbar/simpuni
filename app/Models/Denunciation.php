@@ -86,9 +86,18 @@ class Denunciation extends Model
     public function issueAppealCode(): void
     {
         if ($this->appeal_code_hash === null) {
-            $code = bin2hex(random_bytes(16));
+            $alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+            do {
+                $code = '';
+                for ($index = 0; $index < 10; $index++) {
+                    $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+                }
+                $hash = hash('sha256', $code);
+            } while (static::query()->where('appeal_code_hash', $hash)->exists());
+
             $this->appeal_code = $code;
-            $this->appeal_code_hash = hash('sha256', $code);
+            $this->appeal_code_hash = $hash;
         }
     }
 
