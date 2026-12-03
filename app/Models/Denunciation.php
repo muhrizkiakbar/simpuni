@@ -9,6 +9,7 @@ use App\Models\Duty;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Denunciation extends Model
 {
@@ -19,7 +20,11 @@ class Denunciation extends Model
         'state' => 'sent',
     ];
 
+    protected $hidden = ['appeal_code', 'appeal_code_hash'];
+
     protected $casts = [
+        'appeal_code' => 'encrypted',
+        'building_id' => 'integer',
         'address_clasification_id' => 'integer',
         'building_clasification_id' => 'integer',
         'subfunction_building_id' => 'integer',
@@ -41,6 +46,11 @@ class Denunciation extends Model
     public function type_denunciation(): BelongsTo
     {
         return $this->belongsTo(TypeDenunciation::class, 'type_denunciation_id');
+    }
+
+    public function building(): BelongsTo
+    {
+        return $this->belongsTo(Building::class);
     }
 
     public function function_building(): BelongsTo
@@ -66,6 +76,20 @@ class Denunciation extends Model
     public function duties(): HasMany
     {
         return $this->hasMany(Duty::class, 'denunciation_id', 'id');
+    }
+
+    public function appeal(): HasOne
+    {
+        return $this->hasOne(DenunciationAppeal::class);
+    }
+
+    public function issueAppealCode(): void
+    {
+        if ($this->appeal_code_hash === null) {
+            $code = bin2hex(random_bytes(16));
+            $this->appeal_code = $code;
+            $this->appeal_code_hash = hash('sha256', $code);
+        }
     }
 
     public function log_denunciations(): HasMany

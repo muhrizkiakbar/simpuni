@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DenunciationException;
 use App\Http\Requests\Admin\Denunciations\InputRequest;
+use App\Http\Requests\Admin\Denunciations\WarningLetterRequest;
 use App\Jobs\SendNotificationAdminNewDenunciation;
 use App\Models\Attachment;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use App\Repositories\Denunciations;
 use App\Services\ApplicationService;
 use App\Models\Denunciation;
+use App\Models\DenunciationAppeal;
 use App\Models\LogDenunciation;
 use App\Models\User;
 use Exception;
@@ -29,6 +31,7 @@ class DenunciationService extends ApplicationService
     private const REPORT_RELATIONS = [
         'attachments', 'function_building', 'type_denunciation', 'user_pelapor',
         'address_clasification', 'building_clasification', 'subfunction_building',
+        'building:id,name',
     ];
 
     protected $denunciationRepository;
@@ -42,7 +45,8 @@ class DenunciationService extends ApplicationService
 
     public function denunciations(Request $request)
     {
-        $denunciations = $this->denunciationRepository->filter($request->all(), self::REPORT_RELATIONS);
+        $params = $this->isAdmin() ? $request->all() : $request->except('sanggah_status');
+        $denunciations = $this->denunciationRepository->filter($params, $this->reportRelations());
         if ($this->currentUser->type_user === 'pelapor') {
             $denunciations->where('user_pelapor_id', $this->currentUser->id);
         }
@@ -119,6 +123,7 @@ class DenunciationService extends ApplicationService
         $paths = [];
         DB::transaction(function () use ($denunciation, &$paths) {
             $current = $this->reportQuery()->whereKey($denunciation->id)->lockForUpdate()->firstOrFail();
+            abort_if($current->appeal()->exists(), 409, 'Laporan dengan pengajuan sanggah harus disimpan.');
             $duties = $current->duties()->get(['id', 'foto', 'surat_tugas']);
             $attachments = Attachment::where('attachable_type', Duty::class)->whereIn('attachable_id', $duties->modelKeys());
             $paths = array_merge(
@@ -173,70 +178,98 @@ class DenunciationService extends ApplicationService
         }
     }
 
-    public function warning_letter(Denunciation $denunciation, $request)
+    public function warning_letter(Denunciation $denunciation, WarningLetterRequest $request): array
     {
-        if ($denunciation->state == "done" || $denunciation->state == 'reject') {
-            return [$denunciation, null];
-        }
-
-        $currentState = $denunciation->state;
-
-        if (!empty($request->state)) {
-            if ($request->state == 'done' && $denunciation->state != 'sent') {
-                $denunciation->state = 'done';
-                $denunciation->save();
-
-                $title = "Pelaporan Selesai";
-                $description = "Pelaporan dengan jenis laporan ". $denunciation->type_denunciation->name." telah selesai.";
-                $this->send_notification($denunciation, $denunciation->user_pelapor, $title, $description, "denunciation_done");
-
-                $log_denunciation = $this->create_log_denunciation($denunciation, $currentState);
-
-                Duty::whereIn('state', ['waiting', 'on_going'])->update(['state' => 'canceled']);
-
-                return [$denunciation, null];
-            } elseif ($request->state == 'reject' && $denunciation->state == 'sent') {
-                if (!empty($request->catatan_reject)) {
-                    $denunciation->catatan_reject = $request->catatan_reject;
-                }
-                $denunciation->state = 'reject';
-                $denunciation->save();
-
-                $title = "Pelaporan Ditolak";
-                $description = "Pelaporan dengan jenis laporan ". $denunciation->type_denunciation->name." telah ditolak.";
-                $this->send_notification($denunciation, $denunciation->user_pelapor, $title, $description, "denunciation_reject");
-
-
-                $log_denunciation = $this->create_log_denunciation($denunciation, $currentState);
-
-                return [$denunciation, null];
-            } else {
-                return [$denunciation, null];
+        $letter = null;
+        if (! $request->filled('state') && $request->hasFile('surat_tugas')
+            && ! in_array($denunciation->state, ['sent', 'done', 'reject'], true)) {
+            $letter = $request->file('surat_tugas')->store('duties/surat_tugas', 'public');
+            if ($letter === false) {
+                throw new \RuntimeException('Surat tugas gagal disimpan.');
             }
         }
 
-        $denunciation->state = $this->evolve_state($denunciation->state);
-        $denunciation->save();
+        try {
+            [$report, $duty] = DB::transaction(function () use ($denunciation, $request, $letter) {
+                $current = $this->reportQuery()->lockForUpdate()->findOrFail($denunciation->id);
+                abort_if($current->state !== $denunciation->state, 409, 'Status laporan sudah berubah.');
+                if (in_array($current->state, ['done', 'reject'], true)) {
+                    return [$current, null];
+                }
+                abort_if(
+                    $current->appeal()->where('status', DenunciationAppeal::PENDING)->exists(),
+                    409,
+                    'Putuskan sanggah sebelum melanjutkan proses laporan.',
+                );
 
-        $log_denunciation = $this->create_log_denunciation($denunciation, $currentState);
+                if ($request->filled('state')) {
+                    if ($request->state === 'done' && $current->state !== 'sent') {
+                        $this->completeReport($current);
+                    } elseif ($request->state === 'reject' && $current->state === 'sent') {
+                        $current->catatan_reject = $request->validated('catatan_reject') ?? $current->catatan_reject;
+                        $this->transition($current, 'reject');
+                        $this->notifyReporterAfterCommit($current, 'Pelaporan Ditolak', 'ditolak', 'denunciation_reject');
+                    }
 
-        if ($denunciation->state == 'diterima') {
-            return [$denunciation, null];
+                    return [$current, null];
+                }
+
+                $nextState = $this->evolve_state($current->state);
+                if ($nextState === null) {
+                    return [$current, null];
+                }
+                if ($nextState === 'diterima') {
+                    $this->transition($current, $nextState);
+
+                    return [$current, null];
+                }
+
+                $assignment = $request->validate(['user_petugas_id' => ['required', 'integer', 'exists:users,id']]);
+                if ($nextState === 'teguran_lisan') {
+                    $current->issueAppealCode();
+                }
+                $this->transition($current, $nextState);
+
+                return [$current, $this->create_duty($current, $assignment['user_petugas_id'], $letter)];
+            }, 3);
+        } catch (Throwable $exception) {
+            $this->cleanupFiles([$letter]);
+            throw $exception;
+        }
+        if ($duty === null) {
+            $this->cleanupFiles([$letter]);
         }
 
-        $duty = $this->create_duty($denunciation, $request);
+        return [$report, $duty];
+    }
 
-        return [$denunciation, $duty];
+    // Workflow actions call this inside a transaction after locking the report.
+    public function completeReport(Denunciation $report): void
+    {
+        if ($report->state === 'done') {
+            return;
+        }
+        $this->transition($report, 'done');
+        $report->duties()->whereIn('state', ['waiting', 'on_going'])->update(['state' => 'canceled']);
+        $this->notifyReporterAfterCommit($report, 'Pelaporan Selesai', 'selesai', 'denunciation_done');
+    }
+
+    private function transition(Denunciation $report, string $state): void
+    {
+        $previousState = $report->state;
+        $report->state = $state;
+        $report->save();
+        $this->create_log_denunciation($report, $previousState);
     }
 
     public function show(string $id)
     {
-        return $this->reportQuery()->findOrFail($id)->load(array_merge(self::REPORT_RELATIONS, [
+        return $this->reportQuery()->findOrFail($id)->load(array_merge($this->reportRelations(), [
             'log_denunciations', 'duties.user_petugas', 'duties.user_admin', 'duties.attachments',
         ]));
     }
 
-    public function findBySlug(string $slug): Denunciation
+    public function findBySlug(string $slug, bool $withDetails = true): Denunciation
     {
         try {
             $id = decrypt($slug);
@@ -247,7 +280,19 @@ class DenunciationService extends ApplicationService
             abort(404);
         }
 
-        return $this->show((string) $id);
+        return $withDetails ? $this->show((string) $id) : $this->reportQuery()->findOrFail($id);
+    }
+
+    private function isAdmin(): bool
+    {
+        return in_array($this->currentUser->type_user, User::ADMIN_ROLES, true);
+    }
+
+    private function reportRelations(): array
+    {
+        return $this->isAdmin()
+            ? [...self::REPORT_RELATIONS, 'appeal:id,denunciation_id,status']
+            : self::REPORT_RELATIONS;
     }
 
     private function reportQuery()
@@ -354,41 +399,52 @@ class DenunciationService extends ApplicationService
         return $log_denunciation;
     }
 
-    protected function create_duty($denunciation, $request)
+    protected function create_duty(Denunciation $denunciation, int $officerId, ?string $letter): Duty
     {
-        $duty = new Duty();
-        $duty->denunciation_id = $denunciation->id;
-        $duty->user_petugas_id = $request->user_petugas_id;
-        $duty->user_admin_id = $this->currentUser->id;
-        $duty->state_type = $denunciation->state;
-
-        if (!empty($request->surat_tugas) && $request->hasFile('surat_tugas')) {
-            if (!is_null($duty->surat_tugas)) {
-                Storage::delete($duty->surat_tugas);
-            }
-
-            $file = $request->file('surat_tugas');
-            $filePath = $file->store('duties/surat_tugas', 'public');
-
-            $duty->surat_tugas = $filePath;
-            $duty->save();
-        }
-
-        $duty_service = new DutyService(new User());
-        $title = "Tugas Baru";
-        $description = "Ada tugas baru dengan jenis peringatan ". str_replace('_', ' ', strtoupper($duty->state_type)).". Harap segera periksa detailnya.";
-        $this->send_notification($denunciation, $duty->user_petugas, $title, $description, "assignment_new");
-
-
-        $duty->save();
+        $duty = $denunciation->duties()->create([
+            'user_petugas_id' => $officerId,
+            'user_admin_id' => $this->currentUser->id,
+            'state_type' => $denunciation->state,
+            'surat_tugas' => $letter,
+        ]);
+        $this->notifyAfterCommit(function () use ($denunciation, $duty) {
+            $warningType = str_replace('_', ' ', strtoupper($duty->state_type));
+            $this->send_notification(
+                $denunciation,
+                $duty->user_petugas,
+                'Tugas Baru',
+                "Ada tugas baru dengan jenis peringatan {$warningType}. Harap segera periksa detailnya.",
+                'assignment_new',
+            );
+        });
 
         return $duty;
+    }
+
+    private function notifyReporterAfterCommit(Denunciation $report, string $title, string $result, string $topic): void
+    {
+        $this->notifyAfterCommit(function () use ($report, $title, $result, $topic) {
+            $name = $report->type_denunciation?->name;
+            $this->send_notification($report, $report->user_pelapor, $title,
+                "Pelaporan dengan jenis laporan {$name} telah {$result}.", $topic);
+        });
+    }
+
+    private function notifyAfterCommit(callable $send): void
+    {
+        DB::afterCommit(function () use ($send) {
+            try {
+                $send();
+            } catch (Throwable) {
+                Log::warning('Notifikasi perubahan laporan gagal dikirim.');
+            }
+        });
     }
 
     public function send_notification($data, $user, $title, $description, $topic)
     {
         $project_id = 'simpuni-banjarbaru';
-        $fcm = $user->fcm_token;
+        $fcm = $user?->fcm_token;
         if ($fcm == null) {
             return;
         }

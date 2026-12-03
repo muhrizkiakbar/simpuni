@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\AddressClasification;
+use App\Models\FunctionBuilding;
+use App\Models\SubfunctionBuilding;
 use App\Models\User;
-use App\Repositories\FunctionBuildings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Building extends Model
 {
@@ -16,6 +19,22 @@ class Building extends Model
     ];
 
     protected $guarded = [];
+
+    protected $casts = [
+        'address_clasification_id' => 'integer',
+        'subfunction_building_id' => 'integer',
+        'jumlah_massa_bangunan' => 'integer',
+        'jumlah_lantai_basement' => 'integer',
+        'jumlah_unit' => 'integer',
+        'kapasitas_penghuni' => 'integer',
+        'tingkat_permanensi' => 'integer',
+        'luas_basement' => 'decimal:2',
+    ];
+
+    public function denunciations(): HasMany
+    {
+        return $this->hasMany(Denunciation::class);
+    }
 
     public function updated_by_user(): BelongsTo
     {
@@ -30,5 +49,15 @@ class Building extends Model
     public function function_building(): BelongsTo
     {
         return $this->belongsTo(FunctionBuilding::class, 'function_building_id');
+    }
+
+    public function address_clasification(): BelongsTo
+    {
+        return $this->belongsTo(AddressClasification::class, 'address_clasification_id');
+    }
+
+    public function subfunction_building(): BelongsTo
+    {
+        return $this->belongsTo(SubfunctionBuilding::class, 'subfunction_building_id');
     }
 }

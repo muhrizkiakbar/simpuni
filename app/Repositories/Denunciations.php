@@ -55,6 +55,11 @@ class Denunciations extends Repository
         $query->where('address_clasification_id', $value);
     }
 
+    protected function filterByBuilding_Id($query, $value)
+    {
+        $query->where('building_id', $value);
+    }
+
     protected function filterByBuilding_Clasification_Id($query, $value)
     {
         $query->where('building_clasification_id', $value);
@@ -128,6 +133,11 @@ class Denunciations extends Repository
     protected function filterByState($query, $value)
     {
         $query->where('state', $value);
+    }
+
+    protected function filterBySanggah_Status($query, $value)
+    {
+        $query->whereHas('appeal', fn ($appeal) => $appeal->where('status', $value));
     }
 
     protected function filterByBulan_Tahun($query, $value)

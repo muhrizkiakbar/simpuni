@@ -32,7 +32,7 @@ class DenunciationCatalogController extends Controller
             ->cursorPaginate(10)
             ->withQueryString();
 
-        return $this->render_json_array(AddressClasificationOutput::class, 'format', $addressClasifications);
+        return $this->render_json_array(AddressClasificationOutput::class, 'detail_format', $addressClasifications);
     }
 
     public function buildingClasifications(Request $request)

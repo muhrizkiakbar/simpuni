@@ -44,7 +44,7 @@
         <th>Nomor Registrasi</th>
         <th>Nomor Dokumen Izin</th>
         <th>Status Nomor SLF</th>
-        <th>Kategori Konsultan</th>
+        <th>Tipe Konsultasi</th>
     </tr>
     </thead>
     <tbody>
@@ -93,7 +93,7 @@
             <td data-type="s">{{ $denunciation->nomor_registrasi }}</td>
             <td data-type="s">{{ $denunciation->nomor_dokumen_izin }}</td>
             <td data-type="s">{{ $denunciation->status_nomor_slf }}</td>
-            <td data-type="s">{{ $denunciation->kategori_konsultan }}</td>
+            <td data-type="s">{{ $denunciation->tipe_konsultasi }}</td>
         </tr>
     @endforeach
     </tbody>

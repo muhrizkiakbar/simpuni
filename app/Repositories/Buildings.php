@@ -13,6 +13,20 @@ class Buildings extends Repository
         $this->model = Building::query();
     }
 
+    public function withoutDocumentNumber(array $withRelationships = [])
+    {
+        $query = $this->model;
+
+        if (! empty($withRelationships)) {
+            $query->with($withRelationships);
+        }
+
+        return $query->where(function ($query) {
+            $query->whereNull('nomor_dokumen_bangunan')
+                ->orWhere('nomor_dokumen_bangunan', '');
+        });
+    }
+
 
     protected function filterByFunction_Building_Id($query, $value)
     {
@@ -37,7 +51,17 @@ class Buildings extends Repository
 
     protected function filterByQ($query, $value)
     {
-        $query->where('name', 'like', '%'.$value.'%');
+        $pattern = '%'.$value.'%';
+
+        $query->where(function ($query) use ($pattern) {
+            $query->whereAny([
+                'name',
+                'nomor_bangunan',
+                'nomor_dokumen_bangunan',
+                'alamat',
+                'pemilik_bangunan',
+            ], 'like', $pattern);
+        });
     }
 
     protected function filterByKecamatan_Id($query, $value)

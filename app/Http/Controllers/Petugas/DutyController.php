@@ -46,14 +46,14 @@ class DutyController extends Controller
 
     public function start(StartRequest $request, string $id)
     {
-        $duty = Duty::find(decrypt($id));
+        $duty = Duty::findOrFail(decrypt($id));
         $duty = $this->dutyService->start($request, $duty);
         return $this->render_json(DutyOutput::class, "format", $duty);
     }
 
     public function submit(SubmitRequest $request, string $id)
     {
-        $duty = Duty::find(decrypt($id));
+        $duty = Duty::findOrFail(decrypt($id));
         $duty = $this->dutyService->submit($duty, $request);
         return $this->render_json(DutyOutput::class, "format", $duty);
     }

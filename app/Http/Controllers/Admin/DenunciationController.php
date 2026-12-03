@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DenunciationsExport;
 use App\Http\Controllers\Controller;
+use App\Models\DenunciationAppeal;
 use App\Outputs\Admin\DenunciationOutput;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use App\Http\Requests\Admin\Denunciations\WarningLetterRequest;
 use App\Http\Requests\Admin\Denunciations\InputRequest;
 use App\Services\DenunciationService;
@@ -28,6 +30,9 @@ class DenunciationController extends Controller
     //
     public function index(Request $request)
     {
+        $request->validate([
+            'sanggah_status' => ['nullable', 'string', Rule::in([DenunciationAppeal::PENDING, ...DenunciationAppeal::DECISIONS])],
+        ]);
         $denunciations = $this->denunciationService->denunciations($request)
             ->orderBy('updated_at')
             ->orderBy('id')
@@ -59,13 +64,13 @@ class DenunciationController extends Controller
 
     public function warningLetter(WarningLetterRequest $request, string $id)
     {
-        $denunciation = $this->denunciationService->findBySlug($id);
-        list($denunciation, $duty) = $this->denunciationService->warning_letter($denunciation, $request);
+        $denunciation = $this->denunciationService->findBySlug($id, withDetails: false);
+        [$denunciation] = $this->denunciationService->warning_letter($denunciation, $request);
 
         return $this->render_json(
             DenunciationOutput::class,
             "detail_format",
-            $denunciation->load('log_denunciations', 'attachments', 'duties.user_petugas', 'duties.user_admin', 'duties.attachments')
+            $this->denunciationService->show((string) $denunciation->id)
         );
     }
 

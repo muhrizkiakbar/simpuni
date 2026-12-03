@@ -16,6 +16,56 @@ use Kreait\Firebase\Messaging\CloudMessage;
 
 class BuildingService extends ApplicationService
 {
+    private const BUILDING_RELATIONS = [
+        'function_building',
+        'address_clasification',
+        'subfunction_building',
+        'updated_by_user',
+        'created_by_user',
+    ];
+
+    private const PERSISTED_FIELDS = [
+        'nomor_dokumen_bangunan',
+        'nomor_bangunan',
+        'rw',
+        'rt',
+        'function_building_id',
+        'address_clasification_id',
+        'subfunction_building_id',
+        'name',
+        'alamat',
+        'kecamatan_id',
+        'kecamatan',
+        'kelurahan_id',
+        'kelurahan',
+        'luas_bangunan',
+        'banyak_lantai',
+        'ketinggian',
+        'longitude',
+        'latitude',
+        'state',
+        'klasifikasi_bangunan',
+        'klasifikasi_tingkat_risiko',
+        'kelas_bgn',
+        'tipe_bangunan',
+        'kategori_pemilik',
+        'pemilik_bangunan',
+        'jumlah_massa_bangunan',
+        'luas_basement',
+        'jumlah_lantai_basement',
+        'jumlah_unit',
+        'kapasitas_penghuni',
+        'tingkat_permanensi',
+        'material_utama',
+        'warna_bangunan',
+        'jenis_permohonan',
+        'nomor_registrasi',
+        'status_nomor_slf',
+        'tipe_konsultasi',
+        'keterangan_pengguna',
+        'catatan_tambahan',
+    ];
+
     protected $buildingRepository;
     protected $currentUser;
 
@@ -29,36 +79,26 @@ class BuildingService extends ApplicationService
     {
         $buildings = $this->buildingRepository->filter(
             $request->all(),
-            ['function_building', 'updated_by_user', 'created_by_user']
+            self::BUILDING_RELATIONS
         );
         return $buildings;
     }
 
+    public function buildingsWithoutDocumentNumber()
+    {
+        return $this->buildingRepository->withoutDocumentNumber(self::BUILDING_RELATIONS);
+    }
+
     public function show(string $id)
     {
-        return Building::find($id);
+        return Building::with(self::BUILDING_RELATIONS)->find($id);
     }
 
     public function create($request)
     {
         $building = new Building();
-        $building->nomor_izin_bangunan = $request["nomor_izin_bangunan"];
-        $building->nomor_bangunan = $request["nomor_bangunan"];
-        $building->rw = $request["rw"];
-        $building->rt = $request["rt"];
+        $building->fill($this->validatedAttributes($request));
         $building->created_by_user_id = $this->currentUser->id;
-        $building->function_building_id = $request["function_building_id"];
-        $building->name = $request["name"];
-        $building->alamat = $request["alamat"];
-        $building->kecamatan_id = $request["kecamatan_id"];
-        $building->kecamatan = $request["kecamatan"];
-        $building->kelurahan_id = $request["kelurahan_id"];
-        $building->kelurahan = $request["kelurahan"];
-        $building->luas_bangunan = $request["luas_bangunan"];
-        $building->banyak_lantai = $request["banyak_lantai"];
-        $building->ketinggian = $request["ketinggian"];
-        $building->longitude = $request["longitude"];
-        $building->latitude = $request["latitude"];
 
         if ($this->currentUser->type_user == 'konsultan') {
             $building->state = 'waiting';
@@ -91,10 +131,7 @@ class BuildingService extends ApplicationService
 
     public function update(Building $building, $request)
     {
-
-        $building->update(
-            $request->except(['foto', 'dokumen'])
-        );
+        $building->fill($this->validatedAttributes($request));
 
         $building->updated_by_user_id = $this->currentUser->id;
 
@@ -138,6 +175,15 @@ class BuildingService extends ApplicationService
         return $building;
     }
 
+    private function validatedAttributes($request): array
+    {
+        $attributes = method_exists($request, 'validated')
+            ? $request->validated()
+            : $request->all();
+
+        return array_intersect_key($attributes, array_flip(self::PERSISTED_FIELDS));
+    }
+
     public function delete(Building $building)
     {
         if ($building->state == "active") {
@@ -156,8 +202,8 @@ class BuildingService extends ApplicationService
     {
         $results = Building::select(
             DB::raw('COUNT(*) AS total_rows'),
-            DB::raw('COUNT(nomor_izin_bangunan) AS berizin'),
-            DB::raw('COUNT(*) - COUNT(nomor_izin_bangunan) AS tidak_berizin')
+            DB::raw('COUNT(nomor_dokumen_bangunan) AS berizin'),
+            DB::raw('COUNT(*) - COUNT(nomor_dokumen_bangunan) AS tidak_berizin')
         )
         ->first();
 

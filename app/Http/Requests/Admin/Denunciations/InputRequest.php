@@ -29,6 +29,7 @@ class InputRequest extends FormRequest
             'type_denunciation_id' => ['required', 'integer', $this->reference('type_denunciations', 'type_denunciation_id')],
             'function_building_id' => ['required', 'integer', $this->reference('function_buildings', 'function_building_id')],
             'address_clasification_id' => ['required', 'integer', $this->reference('address_clasifications', 'address_clasification_id')],
+            'building_id' => ['required', 'integer', $this->reference('buildings', 'building_id')],
             'building_clasification_id' => ['nullable', 'integer', $this->reference('building_clasifications', 'building_clasification_id')],
             'subfunction_building_id' => ['nullable', 'integer', $this->reference('subfunction_buildings', 'subfunction_building_id')],
             'description' => ['nullable', 'string'],

@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Http\Requests\Admin\Duties\SubmitRequest;
+use App\Models\Denunciation;
+use App\Models\DenunciationAppeal;
 use App\Models\Duty;
 use Illuminate\Http\Request;
 use App\Repositories\Duties;
@@ -10,7 +13,11 @@ use App\Models\User;
 use Exception;
 use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class DutyService extends ApplicationService
 {
@@ -40,42 +47,73 @@ class DutyService extends ApplicationService
     // mulai pengantaran
     public function start(Request $request, Duty $duty)
     {
-        $duty->start_latitude = $request->start_latitude;
-        $duty->start_longitude = $request->start_longitude;
-        $duty->state = "on_going";
-        $duty->save();
+        return DB::transaction(function () use ($request, $duty) {
+            $report = Denunciation::lockForUpdate()->findOrFail($duty->denunciation_id);
+            $current = Duty::lockForUpdate()->findOrFail($duty->id);
+            $this->ensureDutyIsActionable($current, $report);
+            $current->start_latitude = $request->start_latitude;
+            $current->start_longitude = $request->start_longitude;
+            $current->state = 'on_going';
+            $current->save();
 
-        return $duty;
+            return $current;
+        }, 3);
     }
 
     // selesai pengantaran
-    public function submit(Duty $duty, $request)
+    public function submit(Duty $duty, SubmitRequest $request)
     {
-        $duty->update($request->except('attachments'));
-        $duty->state = "done";
-        $duty->tanggal_pengantaran = now();
-        $duty->submit_latitude = $request->submit_latitude;
-        $duty->submit_longitude = $request->submit_longitude;
-        $duty->save();
-
-        if (!empty($request->file('attachments')) && $request->hasFile('attachments')) {
-            foreach ($request['attachments'] as $file) {
-                $filePath = $file->store('duties', 'public');
-
-                $duty->attachments()->create([
+        $this->ensureDutyIsActionable($duty);
+        $paths = [];
+        $attachments = [];
+        try {
+            foreach (array_filter($request->file('attachments') ?? []) as $file) {
+                $path = $file->store('duties', 'public');
+                if ($path === false) {
+                    throw new RuntimeException('Lampiran tugas gagal disimpan.');
+                }
+                $paths[] = $path;
+                $attachments[] = [
                     'file_name' => $file->getClientOriginalName(),
-                    'file_path' => $filePath,
+                    'file_path' => $path,
                     'mime_type' => $file->getMimeType(),
                     'size' => $file->getSize(),
-                ]);
+                ];
             }
+
+            return DB::transaction(function () use ($duty, $request, $attachments) {
+                $report = Denunciation::lockForUpdate()->findOrFail($duty->denunciation_id);
+                $current = Duty::lockForUpdate()->findOrFail($duty->id);
+                $this->ensureDutyIsActionable($current, $report);
+                $current->fill($request->safe()->except('attachments'));
+                $current->state = 'done';
+                $current->tanggal_pengantaran = now();
+                $current->save();
+                $current->attachments()->createMany($attachments);
+                $report->touch();
+
+                return $current;
+            }, 3);
+        } catch (Throwable $exception) {
+            if ($paths !== []) {
+                try {
+                    Storage::disk('public')->delete($paths);
+                } catch (Throwable) {
+                    Log::warning('Pembersihan lampiran tugas gagal.', ['file_count' => count($paths)]);
+                }
+            }
+
+            throw $exception;
         }
+    }
 
-        $denunciation = $duty->denunciation;
-        $denunciation->updated_at = now();
-        $denunciation->save();
-
-        return $duty;
+    private function ensureDutyIsActionable(Duty $duty, ?Denunciation $report = null): void
+    {
+        abort_unless((int) $duty->user_petugas_id === (int) $this->currentUser->id, 403);
+        abort_if($duty->state === 'canceled', 409, 'Tugas sudah dibatalkan.');
+        if ($report?->state === 'done') {
+            abort_if($report->appeal()->where('status', DenunciationAppeal::ACCEPTED)->exists(), 409, 'Laporan sudah selesai melalui sanggah.');
+        }
     }
 
     public function show(string $id)

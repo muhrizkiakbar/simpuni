@@ -2,10 +2,12 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use App\Http\Controllers\Auth\AuthorizationController;
-use App\Http\Controllers\FileController;
+use App\Http\Controllers\DenunciationAppealController;
 use App\Http\Controllers\DenunciationCatalogController;
+use App\Http\Controllers\BuildingLookupController;
 // Admin
 use App\Http\Controllers\Admin\AddressClasificationController as AdminAddressClasificationController;
 use App\Http\Controllers\Admin\BuildingClasificationController as AdminBuildingClasificationController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Admin\FunctionBuildingController as AdminFunctionBuildi
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\TypeDenunciationController as AdminTypeDenunciationController;
 use App\Http\Controllers\Admin\BuildingController as AdminBuildingController;
+use App\Http\Controllers\Admin\DenunciationAppealController as AdminDenunciationAppealController;
 use App\Http\Controllers\Admin\DenunciationController as AdminDenunciationController;
 use App\Http\Controllers\Admin\ArchiveFileController as AdminArchiveFileController;
 use App\Http\Controllers\Admin\DutyController as AdminDutyController;
@@ -29,12 +32,10 @@ use App\Http\Controllers\Petugas\DenunciationController as PetugasDenunciationCo
 use App\Http\Controllers\Petugas\TypeDenunciationController as PetugasTypeDenunciationController;
 use App\Http\Controllers\Petugas\ArchiveFileController as ArchiveFileController;
 
-function revertUrlFormat($formattedUrl)
-{
-    $originalPath = str_replace('-', '/', $formattedUrl);
-
-    return $originalPath;
-}
+Route::post('public/sanggah', [DenunciationAppealController::class, 'store'])
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+    ->middleware('throttle:sanggah')
+    ->name('public.sanggah.store');
 
 Route::middleware([
     EnsureFrontendRequestsAreStateful::class,
@@ -46,15 +47,21 @@ Route::middleware([
         Route::post('logout', [AuthorizationController::class, 'logout'])->middleware('auth:sanctum');
         Route::get('me', [AuthorizationController::class, 'me'])->middleware('auth:sanctum');
         Route::post('change_profile', [AuthorizationController::class, 'change_profile'])->middleware('auth:sanctum');
+        Route::get('address_clasifications', [DenunciationCatalogController::class, 'addressClasifications']);
+        Route::get('buildings/without_document', [BuildingLookupController::class, 'withoutDocumentNumber']);
 
         Route::get('/storage', function (Request $request) {
+            $encodedPath = $request->query('path');
+            $extension = $request->query('extension');
+            abort_unless(is_string($encodedPath) && $encodedPath !== '' && ! str_contains($encodedPath, "\0"), 404);
+            abort_unless(is_string($extension) && ctype_alnum($extension), 404);
 
-            $path_file = revertUrlFormat($request->path);
-            $path = storage_path('/app/public/'.$path_file.".".$request->extension);
+            $root = realpath(Storage::disk('public')->path(''));
+            abort_if($root === false, 404);
+            $path = realpath($root.'/'.str_replace('-', '/', $encodedPath).'.'.$extension);
+            abort_unless($path !== false && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path) && is_readable($path), 404);
 
-            return response()->stream(function () use ($path) {
-                readfile($path);
-            }, 200, ['Content-Type' => mime_content_type($path)]);
+            return response()->file($path, ['X-Content-Type-Options' => 'nosniff']);
         });
 
 
@@ -107,6 +114,12 @@ Route::middleware([
                     Route::get('subfunction_buildings', [DenunciationCatalogController::class, 'subfunctionBuildings']);
                 });
                 Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'warningLetter']);
+                Route::prefix('denunciations/{denunciation}/sanggah')->name('admin.denunciations.sanggah.')->group(function () {
+                    Route::get('/', [AdminDenunciationAppealController::class, 'show'])->name('show');
+                    Route::patch('/', [AdminDenunciationAppealController::class, 'review'])->name('review');
+                    Route::get('documents/{document}', [AdminDenunciationAppealController::class, 'download'])->name('download');
+                    Route::get('print', [AdminDenunciationAppealController::class, 'print'])->name('print');
+                });
                 Route::get('/cluster/denunciations', [AdminDenunciationController::class, 'cluster']);
                 Route::get('/denunciations/count/by_new_and_in_progress', [AdminDenunciationController::class, 'count_by_new_and_in_progress']);
                 Route::get('/denunciations/count/every_state_by_month_year', [AdminDenunciationController::class, 'count_every_state_by_month_year']);
@@ -185,7 +198,6 @@ Route::middleware([
         // Konsultan
         Route::middleware('konsultan')->group(function () {
             Route::prefix('/petugas')->group(function () {
-
                 Route::post('/buildings', [PetugasBuildingController::class, 'store']);
                 Route::post('/buildings/{id}', [PetugasBuildingController::class, 'update']);
                 Route::delete('/buildings/{id}', [PetugasBuildingController::class, 'destroy']);

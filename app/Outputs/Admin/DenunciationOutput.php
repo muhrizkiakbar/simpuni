@@ -24,6 +24,7 @@ class DenunciationOutput extends ApiOutput
         $type_denunciation_output = new TypeDenunciationOutput();
         $function_building_output = new FunctionBuildingOutput();
         $attachment_output = new AttachmentOutput();
+        $building = $object->building;
 
         $updated_at = Carbon::parse($object->updated_at);
         $today = Carbon::now();
@@ -40,6 +41,8 @@ class DenunciationOutput extends ApiOutput
 
         $data = [
             'id' => $object->id,
+            'building_id' => $object->building_id,
+            'building' => $building?->only(['id', 'name']),
             'alamat' => $object->alamat,
             'pemilik_bangunan' => $object->pemilik_bangunan,
             'kecamatan_id' => $object->kecamatan_id,
@@ -66,6 +69,11 @@ class DenunciationOutput extends ApiOutput
             'slug' => encrypt($object->id)
         ];
 
+        if ($object->relationLoaded('appeal')) {
+            $data['sanggah_status'] = $object->appeal?->status;
+            $data['sanggah_print_available'] = $object->appeal_code_hash !== null;
+        }
+
         return $data + $object->only([
             'address_clasification_id', 'building_clasification_id', 'subfunction_building_id',
             'ruas_jalan', 'sisi_bangunan', 'nomor_bangunan', 'nama_bangunan', 'tipe_bangunan',
@@ -80,8 +88,12 @@ class DenunciationOutput extends ApiOutput
     {
         $log_output = new LogDenunciationOutput();
         $duty_output = new DutyOutput();
+        $data = $this->format($object, $options);
+        if ($data['sanggah_print_available'] ?? false) {
+            $data['sanggah_print_url'] = route('admin.denunciations.sanggah.print', [$data['slug']], false);
+        }
 
-        return $this->format($object, $options) + [
+        return $data + [
             'catatan_reject' => $object->catatan_reject,
             'logs' => $object->log_denunciations->count() > 0 ? $log_output->renderJson($object->log_denunciations, "format", ["mode" => "raw_many_data"]) : [],
             'duties' => $object->duties->count() > 0 ? $duty_output->renderJson($object->duties, "mini_format", ["mode" => "raw_many_data"]) : [],
