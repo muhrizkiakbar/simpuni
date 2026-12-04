@@ -28,8 +28,9 @@ class InputRequest extends FormRequest
         $rules = [
             'type_denunciation_id' => ['required', 'integer', $this->reference('type_denunciations', 'type_denunciation_id')],
             'function_building_id' => ['required', 'integer', $this->reference('function_buildings', 'function_building_id')],
-            'address_clasification_id' => ['required', 'integer', $this->reference('address_clasifications', 'address_clasification_id')],
+            'address_clasification_id' => ['nullable', 'integer', $this->reference('address_clasifications', 'address_clasification_id')],
             'building_id' => ['required', 'integer', $this->reference('buildings', 'building_id')],
+            'nama_bangunan' => ['required', 'string', 'max:255'],
             'building_clasification_id' => ['nullable', 'integer', $this->reference('building_clasifications', 'building_clasification_id')],
             'subfunction_building_id' => ['nullable', 'integer', $this->reference('subfunction_buildings', 'subfunction_building_id')],
             'description' => ['nullable', 'string'],
@@ -52,7 +53,7 @@ class InputRequest extends FormRequest
             'delete_attachment_ids' => $report ? ['nullable', 'array', 'max:4'] : ['prohibited'],
         ];
         foreach ([
-            'ruas_jalan', 'sisi_bangunan', 'nomor_bangunan', 'nama_bangunan', 'tipe_bangunan',
+            'ruas_jalan', 'sisi_bangunan', 'nomor_bangunan', 'tipe_bangunan',
             'kategori_pemilik', 'pemilik_bangunan', 'tingkat_permanensi', 'material_utama',
             'warna_bangunan', 'jenis_permohonan', 'nomor_registrasi', 'nomor_dokumen_izin',
             'status_nomor_slf', 'tipe_konsultasi',

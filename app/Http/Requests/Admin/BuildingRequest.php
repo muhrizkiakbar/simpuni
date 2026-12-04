@@ -44,7 +44,7 @@ class BuildingRequest extends FormRequest
             'rw' => [ 'nullable', 'string', 'max:255'  ],
             'function_building_id' => ['required', 'integer'],
             'address_clasification_id' => [
-                'required',
+                'nullable',
                 'integer',
                 $this->activeReference('address_clasifications', 'address_clasification_id'),
             ],
