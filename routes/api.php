@@ -136,7 +136,6 @@ Route::middleware([
                 Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'warningLetter']);
                 Route::prefix('denunciations/{denunciation}/sanggah')->name('admin.denunciations.sanggah.')->group(function () {
                     Route::get('/', [AdminDenunciationAppealController::class, 'show'])->name('show');
-                    Route::patch('/', [AdminDenunciationAppealController::class, 'review'])->name('review');
                     Route::get('documents/{document}', [AdminDenunciationAppealController::class, 'download'])->name('download');
                     Route::get('print', [AdminDenunciationAppealController::class, 'print'])->name('print');
                 });

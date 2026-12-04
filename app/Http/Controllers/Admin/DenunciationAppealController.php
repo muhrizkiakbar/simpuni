@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
 use App\Models\DenunciationAppealDocument;
-use App\Services\DenunciationAppealService;
 use App\Services\DenunciationAppealTicketImage;
 use App\Services\DenunciationService;
 
@@ -14,10 +13,8 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
-
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DenunciationAppealController extends Controller
@@ -25,21 +22,12 @@ class DenunciationAppealController extends Controller
     public function show(Request $request, string $denunciation): JsonResponse
     {
         $report = $this->findReport($request, $denunciation);
-        $appeal = $report->appeal()->firstOrFail()->setRelation('denunciation', $report);
+        $appeals = $report->appeals()->with(['logDenunciation', 'documents'])
+            ->orderByDesc('denunciation_appeals.id')->get();
 
-        return $this->detailResponse($appeal, $denunciation);
-    }
-
-    public function review(Request $request, string $denunciation, DenunciationAppealService $appeals): JsonResponse
-    {
-        $input = $request->validate([
-            'status' => ['required', 'string', Rule::in(DenunciationAppeal::DECISIONS)],
-            'catatan_admin' => ['nullable', 'string', 'max:2000'],
-        ]);
-        $report = $this->findReport($request, $denunciation);
-        $appeal = $appeals->review($report, $request->user(), $input['status'], $input['catatan_admin'] ?? null);
-
-        return $this->detailResponse($appeal, $denunciation);
+        return response()->json(['data' => $appeals->map(
+            fn (DenunciationAppeal $appeal) => $this->formatAppeal($appeal, $report, $denunciation)
+        )], 200, ['Cache-Control' => 'no-store']);
     }
 
     public function download(Request $request, string $denunciation, string $document): StreamedResponse
@@ -52,7 +40,9 @@ class DenunciationAppealController extends Controller
         }
         abort_unless(is_int($id) && $id > 0, 404);
 
-        $file = $report->appeal()->firstOrFail()->documents()->findOrFail($id);
+        $file = DenunciationAppealDocument::whereHas('appeal.logDenunciation',
+            fn ($log) => $log->where('denunciation_id', $report->id)
+        )->findOrFail($id);
         $disk = Storage::disk('appeals');
         abort_unless($disk->fileExists($file->file_path), 404);
 
@@ -68,7 +58,20 @@ class DenunciationAppealController extends Controller
     public function print(Request $request, string $denunciation, DenunciationAppealTicketImage $ticketImage): Response
     {
         $report = $this->findReport($request, $denunciation);
-        $code = $report->appeal_code;
+        $logs = $report->codedAppealLogs();
+        $logSlug = $request->query('log');
+        if ($logSlug !== null) {
+            abort_unless(is_string($logSlug), 404);
+            try {
+                $logId = decrypt($logSlug);
+            } catch (DecryptException $exception) {
+                abort(404);
+            }
+            abort_unless(is_int($logId) && $logId > 0, 404);
+            $logs->whereKey($logId);
+        }
+        $log = $logs->firstOrFail();
+        $code = $log->appeal_code;
         abort_if($code === null, 404, 'Kode sanggah belum diterbitkan.');
 
         $submissionUrl = rtrim((string) config('app.frontend_url'), '/').'/sanggah#kode='.rawurlencode($code);
@@ -83,11 +86,11 @@ class DenunciationAppealController extends Controller
         $address = $addressParts === []
             ? 'Alamat tidak dicantumkan'
             : Str::limit(implode(', ', $addressParts), 48, '…');
-        $jpeg = $ticketImage->render($report, $code, $address, $submissionUrl);
+        $jpeg = $ticketImage->render($report, $code, $address, $submissionUrl, $log->new_state);
 
         return response()->make($jpeg, 200, [
             'Content-Type' => 'image/jpeg',
-            'Content-Disposition' => 'attachment; filename="karcis-sanggah-'.$report->id.'.jpg"',
+            'Content-Disposition' => 'attachment; filename="karcis-sanggah-'.$report->id.'-'.$log->new_state.'-'.$log->id.'.jpg"',
             'Cache-Control' => 'no-store, private',
             'Referrer-Policy' => 'no-referrer',
             'X-Content-Type-Options' => 'nosniff',
@@ -99,9 +102,9 @@ class DenunciationAppealController extends Controller
         return (new DenunciationService($request->user()))->findBySlug($slug, withDetails: false);
     }
 
-    private function detailResponse(DenunciationAppeal $appeal, string $reportSlug): JsonResponse
+    private function formatAppeal(DenunciationAppeal $appeal, Denunciation $report, string $reportSlug): array
     {
-        $documents = $appeal->documents()->get()->map(function (DenunciationAppealDocument $document) use ($reportSlug) {
+        $documents = $appeal->documents->map(function (DenunciationAppealDocument $document) use ($reportSlug) {
             $slug = encrypt($document->id);
 
             return [
@@ -112,16 +115,15 @@ class DenunciationAppealController extends Controller
             ];
         });
 
-        return response()->json(['data' => [
-            'status' => $appeal->status,
+        return [
+            'status' => DenunciationAppeal::statusForReport($report),
+            'log_slug' => encrypt((int) $appeal->log_denunciation_id),
+            'log_state' => $appeal->logDenunciation->new_state,
             'keterangan' => $appeal->keterangan,
             'state_at_submission' => $appeal->state_at_submission,
-            'denunciation_state' => $appeal->denunciation->state,
-            'catatan_admin' => $appeal->catatan_admin,
-            'reviewed_by_user_id' => $appeal->reviewed_by_user_id,
-            'reviewed_at' => $appeal->reviewed_at,
+            'denunciation_state' => $report->state,
             'created_at' => $appeal->created_at,
             'dokumen' => $documents,
-        ]], 200, ['Cache-Control' => 'no-store']);
+        ];
     }
 }

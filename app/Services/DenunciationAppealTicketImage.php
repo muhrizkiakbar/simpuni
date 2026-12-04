@@ -16,7 +16,7 @@ class DenunciationAppealTicketImage
     private const FONT_REGULAR = '/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf';
     private const FONT_BOLD = '/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf';
 
-    public function render(Denunciation $report, string $code, string $address, string $submissionUrl): string
+    public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
         $options = new QROptions();
         $options->outputInterface = QRGdImagePNG::class;
@@ -118,7 +118,7 @@ class DenunciationAppealTicketImage
             }
             $this->dashedLine($canvas, 390, 311, 530, 311, $line);
             $this->text($canvas, 'SIMPAN KARCIS INI', 460, 328, 6.5, $muted, false, 'center', 145);
-            $this->text($canvas, 'Kode hanya untuk satu laporan.', 460, 340, 6, $muted, false, 'center', 145);
+            $this->text($canvas, 'Tahap: '.strtoupper(str_replace('_', ' ', $stage)), 460, 340, 6, $muted, false, 'center', 145);
 
             ob_start();
             $encoded = imagejpeg($canvas, null, 92);

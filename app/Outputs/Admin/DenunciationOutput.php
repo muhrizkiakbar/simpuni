@@ -2,6 +2,7 @@
 
 namespace App\Outputs\Admin;
 
+use App\Models\DenunciationAppeal;
 use App\Outputs\Admin\TypeDenunciationOutput;
 use App\Outputs\Admin\DutyOutput;
 use App\Outputs\ApiOutput;
@@ -71,9 +72,9 @@ class DenunciationOutput extends ApiOutput
             'slug' => encrypt($object->id)
         ];
 
-        if ($object->relationLoaded('appeal')) {
-            $data['sanggah_status'] = $object->appeal?->status;
-            $data['sanggah_print_available'] = $object->appeal_code_hash !== null;
+        if ($object->relationLoaded('appeals')) {
+            $data['sanggah_status'] = $object->appeals->isEmpty() ? null : DenunciationAppeal::statusForReport($object);
+            $data['sanggah_print_available'] = $object->codedAppealLogs->isNotEmpty();
         }
 
         return $data + $object->only([
@@ -95,9 +96,21 @@ class DenunciationOutput extends ApiOutput
             $data['sanggah_print_url'] = route('admin.denunciations.sanggah.print', [$data['slug']], false);
         }
 
+        $codedLogs = $object->relationLoaded('codedAppealLogs') ? $object->codedAppealLogs->modelKeys() : [];
+        $logs = $log_output->renderJson($object->log_denunciations, 'format', ['mode' => 'raw_many_data']);
+        $logs = $logs->map(function (array $log) use ($codedLogs, $data) {
+            if (in_array($log['id'], $codedLogs, true)) {
+                $log['sanggah_print_url'] = route('admin.denunciations.sanggah.print', [
+                    $data['slug'], 'log' => $log['slug'],
+                ], false);
+            }
+
+            return $log;
+        });
+
         return $data + [
             'catatan_reject' => $object->catatan_reject,
-            'logs' => $object->log_denunciations->count() > 0 ? $log_output->renderJson($object->log_denunciations, "format", ["mode" => "raw_many_data"]) : [],
+            'logs' => $logs,
             'duties' => $object->duties->count() > 0 ? $duty_output->renderJson($object->duties, "mini_format", ["mode" => "raw_many_data"]) : [],
         ];
     }

@@ -23,7 +23,7 @@ class ArchiveFileController extends Controller
     //
     public function index(Request $request)
     {
-        $archive_files = $this->archiveFileService->archive_files($request)->cursorPaginate(10);
+        $archive_files = $this->archiveFileService->archive_files($request)->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(ArchiveFileOutput::class, "format", $archive_files);
     }

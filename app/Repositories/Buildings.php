@@ -8,6 +8,11 @@ use Carbon\Carbon;
 
 class Buildings extends Repository
 {
+    protected $sortableColumns = [
+        'name', 'nomor_bangunan', 'alamat', 'kecamatan', 'kelurahan',
+        'luas_bangunan', 'banyak_lantai', 'ketinggian', 'state',
+    ];
+
     public function __construct()
     {
         $this->model = Building::query();
@@ -15,7 +20,7 @@ class Buildings extends Repository
 
     public function withoutDocumentNumber(array $withRelationships = [])
     {
-        $query = $this->model;
+        $query = clone $this->model;
 
         if (! empty($withRelationships)) {
             $query->with($withRelationships);

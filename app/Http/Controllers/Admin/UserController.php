@@ -26,7 +26,7 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $roles = $this->manageableRoles($request);
-        $users = $this->userService->users($request)->whereIn('type_user', $roles)->cursorPaginate(10);
+        $users = $this->userService->users($request)->whereIn('type_user', $roles)->cursorPaginate(10)->withQueryString();
         return $this->render_json_array(UserOutput::class, "format", $users);
     }
 

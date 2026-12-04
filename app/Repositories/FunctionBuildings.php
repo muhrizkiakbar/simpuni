@@ -7,6 +7,8 @@ use App\Repositories\Repository;
 
 class FunctionBuildings extends Repository
 {
+    protected $sortableColumns = ['name', 'state'];
+
     public function __construct()
     {
         $this->model = FunctionBuilding::query();

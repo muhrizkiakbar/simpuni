@@ -31,7 +31,7 @@ class DenunciationController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'sanggah_status' => ['nullable', 'string', Rule::in([DenunciationAppeal::PENDING, ...DenunciationAppeal::DECISIONS])],
+            'sanggah_status' => ['nullable', 'string', Rule::in([DenunciationAppeal::PENDING, DenunciationAppeal::COMPLETED])],
         ]);
         $denunciations = $this->denunciationService->denunciations($request)
             ->orderBy('updated_at')

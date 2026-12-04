@@ -33,7 +33,7 @@ class DutyController extends Controller
             'denunciation',
             'user_petugas',
             'user_admin',
-        ])->cursorPaginate(10);
+        ])->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(DutyOutput::class, "format", $duties);
     }

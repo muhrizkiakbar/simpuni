@@ -7,6 +7,8 @@ use App\Repositories\Repository;
 
 class Users extends Repository
 {
+    protected $sortableColumns = ['name', 'username', 'email', 'instansi', 'posisi', 'type_user', 'state'];
+
     public function __construct()
     {
         $this->model = User::query();

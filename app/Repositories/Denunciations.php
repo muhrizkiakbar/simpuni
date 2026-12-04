@@ -3,10 +3,13 @@
 namespace App\Repositories;
 
 use App\Models\Denunciation;
+use App\Models\DenunciationAppeal;
 use Carbon\Carbon;
 
 class Denunciations extends Repository
 {
+    protected $sortableColumns = ['alamat', 'kecamatan', 'kelurahan', 'state'];
+
     public function __construct()
     {
         $this->model = Denunciation::query();
@@ -14,7 +17,13 @@ class Denunciations extends Repository
 
     public function filter(array $params, array $withRelationships = [], array $loadRelationships = [])
     {
-        return parent::filter(array_filter($params, 'is_scalar'), $withRelationships, $loadRelationships);
+        // Keep sorting inputs intact so malformed arrays reach the shared validator.
+        $filters = array_merge(
+            array_filter($params, 'is_scalar'),
+            array_intersect_key($params, ['sort_by' => true, 'sort_direction' => true]),
+        );
+
+        return parent::filter($filters, $withRelationships, $loadRelationships);
     }
 
     protected function filterByAlamat($query, $value)
@@ -137,7 +146,9 @@ class Denunciations extends Repository
 
     protected function filterBySanggah_Status($query, $value)
     {
-        $query->whereHas('appeal', fn ($appeal) => $appeal->where('status', $value));
+        if (in_array($value, [DenunciationAppeal::PENDING, DenunciationAppeal::COMPLETED], true)) {
+            $query->has('appeals')->where('state', $value === DenunciationAppeal::COMPLETED ? '=' : '!=', 'done');
+        }
     }
 
     protected function filterByBulan_Tahun($query, $value)

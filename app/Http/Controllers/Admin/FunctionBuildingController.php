@@ -16,7 +16,7 @@ class FunctionBuildingController extends Controller
     ){}
     //
     public function index(Request $request) {
-        $function_buildings = $this->functionBuildingService->function_buildings($request)->cursorPaginate(10);
+        $function_buildings = $this->functionBuildingService->function_buildings($request)->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(FunctionBuildingOutput::class, "format", $function_buildings);
     }

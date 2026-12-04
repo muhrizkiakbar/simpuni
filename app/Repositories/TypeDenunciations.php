@@ -7,6 +7,8 @@ use App\Repositories\Repository;
 
 class TypeDenunciations extends Repository
 {
+    protected $sortableColumns = ['name', 'state'];
+
     public function __construct()
     {
         $this->model = TypeDenunciation::query();

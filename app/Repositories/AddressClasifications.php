@@ -6,6 +6,8 @@ use App\Models\AddressClasification;
 
 class AddressClasifications extends Repository
 {
+    protected $sortableColumns = ['kode_klasifikasi', 'K1', 'K2', 'nama_jalan', 'state'];
+
     public function __construct()
     {
         $this->model = AddressClasification::query();

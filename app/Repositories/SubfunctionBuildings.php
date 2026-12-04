@@ -6,6 +6,8 @@ use App\Models\SubfunctionBuilding;
 
 class SubfunctionBuildings extends Repository
 {
+    protected $sortableColumns = ['nama', 'state'];
+
     public function __construct()
     {
         $this->model = SubfunctionBuilding::query();

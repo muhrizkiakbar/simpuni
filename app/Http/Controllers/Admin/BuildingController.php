@@ -25,7 +25,7 @@ class BuildingController extends Controller
     //
     public function index(Request $request)
     {
-        $buildings = $this->buildingService->buildings($request, ['attachments'])->cursorPaginate(10);
+        $buildings = $this->buildingService->buildings($request, ['attachments'])->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(BuildingOutput::class, "format", $buildings);
     }

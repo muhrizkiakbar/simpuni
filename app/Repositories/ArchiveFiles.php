@@ -7,6 +7,8 @@ use App\Repositories\Repository;
 
 class ArchiveFiles extends Repository
 {
+    protected $sortableColumns = ['name', 'type'];
+
     public function __construct()
     {
         $this->model = ArchiveFile::query();

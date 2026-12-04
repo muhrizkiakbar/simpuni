@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
-use App\Models\User;
+use App\Models\LogDenunciation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +22,8 @@ class DenunciationAppealService
         $databaseWritesFinished = false;
         try {
             $hash = hash('sha256', strtolower($code));
-            $report = Denunciation::where('appeal_code_hash', $hash)->first();
-            $this->ensureCanSubmit($report, $hash);
+            $log = LogDenunciation::where('appeal_code_hash', $hash)->first();
+            $this->ensureCanSubmit($log, $log?->denunciation, $hash);
 
             $disk = Storage::disk('appeals');
             $documents = [];
@@ -42,18 +42,18 @@ class DenunciationAppealService
                 ];
             }
 
-            DB::transaction(function () use ($report, $hash, $description, $documents, &$databaseWritesFinished) {
+            DB::transaction(function () use ($log, $hash, $description, $documents, &$databaseWritesFinished) {
                 $databaseWritesFinished = false;
-                $current = Denunciation::lockForUpdate()->find($report->id);
-                $this->ensureCanSubmit($current, $hash);
+                $report = Denunciation::lockForUpdate()->find($log->denunciation_id);
+                $current = $report?->log_denunciations()->lockForUpdate()->find($log->id);
+                $this->ensureCanSubmit($current, $report, $hash);
                 try {
                     $appeal = $current->appeal()->create([
-                        'state_at_submission' => $current->state,
+                        'state_at_submission' => $report->state,
                         'keterangan' => $description,
-                        'status' => DenunciationAppeal::PENDING,
                     ]);
                 } catch (UniqueConstraintViolationException) {
-                    $this->submissionError(409, 'Laporan ini sudah memiliki pengajuan sanggah.');
+                    $this->submissionError(409, 'Kode ini sudah digunakan untuk pengajuan sanggah.');
                 }
                 $appeal->documents()->createMany($documents);
                 $databaseWritesFinished = true;
@@ -76,39 +76,18 @@ class DenunciationAppealService
                 'exception_type' => $exception::class,
                 'commit_unknown' => $databaseWritesFinished,
             ]);
-            $this->submissionError(500, 'Sanggah belum dapat dikonfirmasi. Silakan coba lagi nanti.');
+            $this->submissionError(500, 'Pengiriman sanggah belum dapat dipastikan. Silakan coba lagi nanti.');
         }
     }
 
-    public function review(Denunciation $report, User $reviewer, string $decision, ?string $note): DenunciationAppeal
+    private function ensureCanSubmit(?LogDenunciation $log, ?Denunciation $report, string $hash): void
     {
-        return DB::transaction(function () use ($report, $reviewer, $decision, $note) {
-            $current = Denunciation::lockForUpdate()->findOrFail($report->id);
-            $appeal = $current->appeal()->firstOrFail();
-            abort_if($appeal->status !== DenunciationAppeal::PENDING, 409, 'Sanggah sudah diputuskan.');
-
-            $appeal->status = $decision;
-            $appeal->catatan_admin = $note;
-            $appeal->reviewed_by_user_id = $reviewer->id;
-            $appeal->reviewed_at = now();
-            $appeal->save();
-
-            if ($decision === DenunciationAppeal::ACCEPTED) {
-                (new DenunciationService($reviewer))->completeReport($current);
-            }
-
-            return $appeal->setRelation('denunciation', $current);
-        }, 3);
-    }
-
-    private function ensureCanSubmit(?Denunciation $report, string $hash): void
-    {
-        if ($report === null || $report->appeal_code_hash !== $hash) {
+        if ($log === null || $report === null || $log->appeal_code_hash !== $hash) {
             $this->submissionError(404, 'Kode sanggah tidak ditemukan.');
         }
 
-        if ($report->appeal()->exists()) {
-            $this->submissionError(409, 'Laporan ini sudah memiliki pengajuan sanggah.');
+        if ($log->appeal()->exists()) {
+            $this->submissionError(409, 'Kode ini sudah digunakan untuk pengajuan sanggah.');
         }
 
         if (! in_array($report->state, DenunciationAppeal::SUBMISSION_STATES, true)) {

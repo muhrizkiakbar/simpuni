@@ -7,6 +7,8 @@ use App\Repositories\Repository;
 
 class Duties extends Repository
 {
+    protected $sortableColumns = ['state_type', 'state'];
+
     public function __construct()
     {
         $this->model = Duty::query();

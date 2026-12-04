@@ -34,7 +34,7 @@ class BuildingController extends Controller
 
         $buildings = $this->buildingService->buildings(
             $request_input
-        )->cursorPaginate(10);
+        )->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(BuildingOutput::class, "format", $buildings);
     }

@@ -2,6 +2,7 @@
 
 use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
+use App\Models\LogDenunciation;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -14,22 +15,24 @@ Artisan::command('inspire', function () {
 Schedule::command('app:send-notification-require-action-denunciation-command')->dailyAt('08:00');
 
 Artisan::command('denunciations:issue-appeal-codes', function () {
-    $eligibleReports = fn () => Denunciation::whereIn('state', DenunciationAppeal::SUBMISSION_STATES)
-        ->whereNull('appeal_code_hash');
+    $eligibleLogs = LogDenunciation::whereIn('new_state', DenunciationAppeal::SUBMISSION_STATES)
+        ->whereNull('appeal_code_hash')
+        ->whereHas('denunciation', fn ($report) => $report->whereIn('state', DenunciationAppeal::SUBMISSION_STATES));
 
     $issued = 0;
-    foreach ($eligibleReports()->select('id')->lazyById() as $report) {
-        $issued += (int) DB::transaction(function () use ($eligibleReports, $report) {
-            $current = $eligibleReports()->lockForUpdate()->find($report->id);
-            if ($current === null) {
+    foreach ($eligibleLogs->select('id', 'denunciation_id')->lazyById() as $log) {
+        $issued += (int) DB::transaction(function () use ($log) {
+            $report = Denunciation::lockForUpdate()->find($log->denunciation_id);
+            $current = $report?->log_denunciations()->whereNull('appeal_code_hash')->lockForUpdate()->find($log->id);
+            if ($current === null || ! in_array($report->state, DenunciationAppeal::SUBMISSION_STATES, true)) {
                 return false;
             }
 
             $current->issueAppealCode();
 
-            return Denunciation::withoutTimestamps(fn () => $current->save());
+            return LogDenunciation::withoutTimestamps(fn () => $current->save());
         }, 3);
     }
 
-    $this->info("Kode sanggah diterbitkan untuk {$issued} laporan.");
-})->purpose('Terbitkan kode sanggah untuk laporan lama yang masih memenuhi syarat');
+    $this->info("Kode sanggah diterbitkan untuk {$issued} log laporan.");
+})->purpose('Terbitkan kode sanggah untuk log lama pada laporan yang masih memenuhi syarat');

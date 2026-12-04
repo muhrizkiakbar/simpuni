@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Http\Requests\Admin\Duties\SubmitRequest;
 use App\Models\Denunciation;
-use App\Models\DenunciationAppeal;
 use App\Models\Duty;
 use Illuminate\Http\Request;
 use App\Repositories\Duties;
@@ -50,7 +49,7 @@ class DutyService extends ApplicationService
         return DB::transaction(function () use ($request, $duty) {
             $report = Denunciation::lockForUpdate()->findOrFail($duty->denunciation_id);
             $current = Duty::lockForUpdate()->findOrFail($duty->id);
-            $this->ensureDutyIsActionable($current, $report);
+            $this->ensureDutyIsActionable($current);
             abort_unless((int) $current->denunciation_id === (int) $report->id, 409, 'Relasi laporan tugas sudah berubah. Muat ulang tugas.');
             $current->start_latitude = $request->start_latitude;
             $current->start_longitude = $request->start_longitude;
@@ -88,7 +87,7 @@ class DutyService extends ApplicationService
             return DB::transaction(function () use ($duty, $data, $attachments, $buildingSubmission, &$commitMayHaveBeenAttempted) {
                 $report = Denunciation::lockForUpdate()->findOrFail($duty->denunciation_id);
                 $current = Duty::lockForUpdate()->findOrFail($duty->id);
-                $this->ensureDutyIsActionable($current, $report);
+                $this->ensureDutyIsActionable($current);
                 abort_unless((int) $current->denunciation_id === (int) $report->id, 409, 'Relasi laporan tugas sudah berubah. Muat ulang tugas.');
                 $buildingSubmission->lockBuilding($report);
                 $current->setRelation('denunciation', $report);
@@ -132,13 +131,10 @@ class DutyService extends ApplicationService
         }
     }
 
-    private function ensureDutyIsActionable(Duty $duty, ?Denunciation $report = null): void
+    private function ensureDutyIsActionable(Duty $duty): void
     {
         abort_unless((int) $duty->user_petugas_id === (int) $this->currentUser->id, 403);
         abort_unless(in_array($duty->state, ['waiting', 'on_going'], true), 409, 'Tugas sudah selesai atau dibatalkan.');
-        if ($report?->state === 'done') {
-            abort_if($report->appeal()->where('status', DenunciationAppeal::ACCEPTED)->exists(), 409, 'Laporan sudah selesai melalui sanggah.');
-        }
     }
 
     public function show(string $id)

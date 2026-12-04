@@ -9,7 +9,7 @@ use App\Models\Duty;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Denunciation extends Model
 {
@@ -23,7 +23,6 @@ class Denunciation extends Model
     protected $hidden = ['appeal_code', 'appeal_code_hash'];
 
     protected $casts = [
-        'appeal_code' => 'encrypted',
         'building_id' => 'integer',
         'address_clasification_id' => 'integer',
         'building_clasification_id' => 'integer',
@@ -78,27 +77,9 @@ class Denunciation extends Model
         return $this->hasMany(Duty::class, 'denunciation_id', 'id');
     }
 
-    public function appeal(): HasOne
+    public function appeals(): HasManyThrough
     {
-        return $this->hasOne(DenunciationAppeal::class);
-    }
-
-    public function issueAppealCode(): void
-    {
-        if ($this->appeal_code_hash === null) {
-            $alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-            do {
-                $code = '';
-                for ($index = 0; $index < 10; $index++) {
-                    $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-                }
-                $hash = hash('sha256', $code);
-            } while (static::query()->where('appeal_code_hash', $hash)->exists());
-
-            $this->appeal_code = $code;
-            $this->appeal_code_hash = $hash;
-        }
+        return $this->hasManyThrough(DenunciationAppeal::class, LogDenunciation::class);
     }
 
     public function log_denunciations(): HasMany
@@ -109,5 +90,10 @@ class Denunciation extends Model
     public function attachments()
     {
         return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function codedAppealLogs(): HasMany
+    {
+        return $this->log_denunciations()->whereNotNull('appeal_code_hash')->orderByDesc('id');
     }
 }

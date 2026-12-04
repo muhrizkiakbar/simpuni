@@ -11,17 +11,18 @@ class DenunciationAppeal extends Model
     public const SUBMISSION_STATES = ['teguran_lisan', 'sp1', 'sp2', 'sp3'];
 
     public const PENDING = 'pending';
-    public const ACCEPTED = 'accepted';
-    public const REJECTED = 'rejected';
-    public const DECISIONS = [self::ACCEPTED, self::REJECTED];
+    public const COMPLETED = 'completed';
 
-    protected $fillable = ['state_at_submission', 'keterangan', 'status'];
+    protected $fillable = ['state_at_submission', 'keterangan'];
 
-    protected $casts = ['reviewed_at' => 'datetime'];
-
-    public function denunciation(): BelongsTo
+    public function logDenunciation(): BelongsTo
     {
-        return $this->belongsTo(Denunciation::class);
+        return $this->belongsTo(LogDenunciation::class);
+    }
+
+    public static function statusForReport(Denunciation $report): string
+    {
+        return $report->state === 'done' ? self::COMPLETED : self::PENDING;
     }
 
     public function documents(): HasMany

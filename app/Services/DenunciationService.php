@@ -123,7 +123,7 @@ class DenunciationService extends ApplicationService
         $paths = [];
         DB::transaction(function () use ($denunciation, &$paths) {
             $current = $this->reportQuery()->whereKey($denunciation->id)->lockForUpdate()->firstOrFail();
-            abort_if($current->appeal()->exists(), 409, 'Laporan dengan pengajuan sanggah harus disimpan.');
+            abort_if($current->appeals()->exists(), 409, 'Laporan dengan pengajuan sanggah harus disimpan.');
             $duties = $current->duties()->get(['id', 'foto', 'surat_tugas']);
             $attachments = Attachment::where('attachable_type', Duty::class)->whereIn('attachable_id', $duties->modelKeys());
             $paths = array_merge(
@@ -196,11 +196,6 @@ class DenunciationService extends ApplicationService
                 if (in_array($current->state, ['done', 'reject'], true)) {
                     return [$current, null];
                 }
-                abort_if(
-                    $current->appeal()->where('status', DenunciationAppeal::PENDING)->exists(),
-                    409,
-                    'Putuskan sanggah sebelum melanjutkan proses laporan.',
-                );
 
                 if ($request->filled('state')) {
                     if ($request->state === 'done' && $current->state !== 'sent') {
@@ -225,9 +220,6 @@ class DenunciationService extends ApplicationService
                 }
 
                 $assignment = $request->validate(['user_petugas_id' => ['required', 'integer', 'exists:users,id']]);
-                if ($nextState === 'teguran_lisan') {
-                    $current->issueAppealCode();
-                }
                 $this->transition($current, $nextState);
 
                 return [$current, $this->create_duty($current, $assignment['user_petugas_id'], $letter)];
@@ -291,7 +283,7 @@ class DenunciationService extends ApplicationService
     private function reportRelations(): array
     {
         return $this->isAdmin()
-            ? [...self::REPORT_RELATIONS, 'appeal:id,denunciation_id,status']
+            ? [...self::REPORT_RELATIONS, 'appeals:denunciation_appeals.id', 'codedAppealLogs:id,denunciation_id']
             : self::REPORT_RELATIONS;
     }
 
@@ -394,6 +386,9 @@ class DenunciationService extends ApplicationService
         $log_denunciation->user_admin_id = $this->currentUser->id;
         $log_denunciation->current_state = $currentState;
         $log_denunciation->new_state = $denunciation->state;
+        if (in_array($log_denunciation->new_state, DenunciationAppeal::SUBMISSION_STATES, true)) {
+            $log_denunciation->issueAppealCode();
+        }
         $log_denunciation->save();
 
         return $log_denunciation;

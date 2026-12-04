@@ -16,7 +16,7 @@ class TypeDenunciationController extends Controller
     ){}
     //
     public function index(Request $request) {
-        $type_denunciations = $this->typeDenunciationService->type_denunciations($request)->cursorPaginate(10);
+        $type_denunciations = $this->typeDenunciationService->type_denunciations($request)->cursorPaginate(10)->withQueryString();
 
         return $this->render_json_array(TypeDenunciationOutput::class, "format", $type_denunciations);
     }
