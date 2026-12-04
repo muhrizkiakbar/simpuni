@@ -13,7 +13,10 @@ use JsonException;
 
 class DutyBuildingSubmissionService
 {
-    public const BUILDING_FIELDS = ['keterangan_pengguna', 'klasifikasi_tingkat_risiko', 'kelas_bgn'];
+    public const BUILDING_FIELDS = [
+        'keterangan_pengguna', 'klasifikasi_tingkat_risiko', 'kelas_bgn',
+        'status_imb', 'status_pbg', 'status_slf', 'status_dok',
+    ];
 
     public const PERMIT_FIELDS = [
         'building_imb' => [

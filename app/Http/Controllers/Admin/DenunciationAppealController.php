@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use App\Http\Controllers\Controller;
 use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
@@ -12,6 +14,8 @@ use App\Services\DenunciationService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -62,18 +66,41 @@ class DenunciationAppealController extends Controller
         ]);
     }
 
-    public function print(Request $request, string $denunciation): JsonResponse
+    public function print(Request $request, string $denunciation): Response
     {
         $report = $this->findReport($request, $denunciation);
         $code = $report->appeal_code;
         abort_if($code === null, 404, 'Kode sanggah belum diterbitkan.');
 
-        return response()->json(['data' => [
-            'code' => $code,
-            'submission_endpoint' => route('public.sanggah.store', [], false),
-        ]], 200, [
-            'Cache-Control' => 'no-store',
+        $options = new QROptions();
+        $options->outputBase64 = false;
+        $submissionUrl = rtrim((string) config('app.url'), '/').'/sanggah#kode='.rawurlencode($code);
+        $qrSvg = (new QRCode($options))->render($submissionUrl);
+
+        $addressParts = array_filter([
+            $report->nama_bangunan,
+            $report->ruas_jalan,
+            $report->nomor_bangunan ? 'No. '.$report->nomor_bangunan : null,
+            $report->alamat,
+            $report->kelurahan,
+            $report->kecamatan,
+        ], static fn ($value) => is_string($value) && trim($value) !== '');
+        $address = $addressParts === []
+            ? 'Alamat tidak dicantumkan'
+            : Str::limit(implode(', ', $addressParts), 48, '…');
+
+        return response()->make(view('admin.denunciations.appeal-ticket', [
+            'report' => $report,
+            'address' => $address,
+            'codeParts' => str_split($code, 16),
+            'qrDataUri' => 'data:image/svg+xml;base64,'.base64_encode($qrSvg),
+        ])->render(), 200, [
+            'Content-Type' => 'image/svg+xml; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="karcis-sanggah-'.$report->id.'.svg"',
+            'Cache-Control' => 'no-store, private',
             'Referrer-Policy' => 'no-referrer',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
         ]);
     }
 

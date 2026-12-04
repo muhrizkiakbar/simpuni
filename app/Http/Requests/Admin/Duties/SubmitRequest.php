@@ -22,10 +22,14 @@ class SubmitRequest extends FormRequest
             'attachments' => 'nullable|array|max:4',
             'attachments.*' => 'nullable|file|mimetypes:image/jpeg,image/png,image/jpg|max:2048',
             'building_snapshot' => ['nullable', 'string'],
-            'building' => ['nullable', 'array:keterangan_pengguna,klasifikasi_tingkat_risiko,kelas_bgn'],
+            'building' => ['nullable', 'array:keterangan_pengguna,klasifikasi_tingkat_risiko,kelas_bgn,status_imb,status_pbg,status_slf,status_dok'],
             'building.keterangan_pengguna' => ['sometimes', 'nullable', 'string'],
             'building.klasifikasi_tingkat_risiko' => ['sometimes', 'nullable', 'string', 'max:255'],
             'building.kelas_bgn' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'building.status_imb' => ['sometimes', 'nullable', 'boolean'],
+            'building.status_pbg' => ['sometimes', 'nullable', 'boolean'],
+            'building.status_slf' => ['sometimes', 'nullable', 'boolean'],
+            'building.status_dok' => ['sometimes', 'nullable', 'boolean'],
         ];
 
         foreach (DutyBuildingSubmissionService::PERMIT_FIELDS as $relation => $fields) {
