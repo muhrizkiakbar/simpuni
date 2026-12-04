@@ -101,7 +101,7 @@ app.get('/socketio', (req, res) => {
   res.send('Socket.io server is running!');
 });
 
-server.listen(3000, () => {
+server.listen(3012, () => {
   console.log('Server is running on port 3000');
 });
 
