@@ -71,7 +71,7 @@ class DenunciationAppealController extends Controller
         $code = $report->appeal_code;
         abort_if($code === null, 404, 'Kode sanggah belum diterbitkan.');
 
-        $submissionUrl = rtrim((string) config('app.url'), '/').'/sanggah#kode='.rawurlencode($code);
+        $submissionUrl = rtrim((string) config('app.frontend_url'), '/').'/sanggah#kode='.rawurlencode($code);
         $addressParts = array_filter([
             $report->nama_bangunan,
             $report->ruas_jalan,
