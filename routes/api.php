@@ -73,6 +73,10 @@ Route::middleware([
             Route::prefix('/admin')->group(function () {
                 Route::resource('function_buildings', AdminFunctionBuildingController::class)->only([
                     'index', 'store', 'update', 'destroy', 'show'
+                ])->names([
+                    'index' => 'admin.function_buildings.index', 'store' => 'admin.function_buildings.store',
+                    'update' => 'admin.function_buildings.update', 'destroy' => 'admin.function_buildings.destroy',
+                    'show' => 'admin.function_buildings.show',
                 ]);
 
                 Route::resource('address_clasifications', AdminAddressClasificationController::class)
@@ -89,6 +93,10 @@ Route::middleware([
 
                 Route::resource('type_denunciations', AdminTypeDenunciationController::class)->only([
                     'index', 'store', 'update', 'destroy', 'show'
+                ])->names([
+                    'index' => 'admin.type_denunciations.index', 'store' => 'admin.type_denunciations.store',
+                    'update' => 'admin.type_denunciations.update', 'destroy' => 'admin.type_denunciations.destroy',
+                    'show' => 'admin.type_denunciations.show',
                 ]);
 
                 Route::get('/cluster/buildings', [AdminBuildingController::class, 'cluster']);
@@ -108,6 +116,9 @@ Route::middleware([
 
                 Route::resource('archive_files', AdminArchiveFileController::class)->only([
                     'index', 'store', 'destroy', 'show'
+                ])->names([
+                    'index' => 'admin.archive_files.index', 'store' => 'admin.archive_files.store',
+                    'destroy' => 'admin.archive_files.destroy', 'show' => 'admin.archive_files.show',
                 ]);
                 Route::post('/archive_files/{id}', [AdminArchiveFileController::class, 'update'])->middleware('auth:sanctum');
 
@@ -117,7 +128,11 @@ Route::middleware([
 
                 Route::resource('denunciations', AdminDenunciationController::class)->only([
                     'index', 'store', 'show', 'update', 'destroy'
-                ])->names(['store' => 'admin.denunciations.store', 'update' => 'admin.denunciations.update']);
+                ])->names([
+                    'index' => 'admin.denunciations.index', 'store' => 'admin.denunciations.store',
+                    'show' => 'admin.denunciations.show', 'update' => 'admin.denunciations.update',
+                    'destroy' => 'admin.denunciations.destroy',
+                ]);
                 Route::post('/denunciations/{id}', [AdminDenunciationController::class, 'warningLetter']);
                 Route::prefix('denunciations/{denunciation}/sanggah')->name('admin.denunciations.sanggah.')->group(function () {
                     Route::get('/', [AdminDenunciationAppealController::class, 'show'])->name('show');
@@ -133,7 +148,7 @@ Route::middleware([
 
                 Route::resource('duties', AdminDutyController::class)->only([
                     'index', 'show'
-                ]);
+                ])->names(['index' => 'admin.duties.index', 'show' => 'admin.duties.show']);
             });
         });
 
@@ -142,7 +157,11 @@ Route::middleware([
             Route::prefix('/pelapor')->group(function () {
                 Route::resource('denunciations', PelaporDenunciationController::class)->only([
                     'index', 'store', 'show', 'update', 'destroy'
-                ])->names(['update' => 'pelapor.denunciations.update', 'destroy' => 'pelapor.denunciations.destroy']);
+                ])->names([
+                    'index' => 'pelapor.denunciations.index', 'store' => 'pelapor.denunciations.store',
+                    'show' => 'pelapor.denunciations.show', 'update' => 'pelapor.denunciations.update',
+                    'destroy' => 'pelapor.denunciations.destroy',
+                ]);
                 Route::post('/denunciations/{id}', [PelaporDenunciationController::class, 'update']);
                 Route::get('/denunciations/count/in_progress', [PelaporDenunciationController::class, 'count_denunciation_in_progress']);
                 Route::get('/cluster/denunciations', [PelaporDenunciationController::class, 'cluster']);
@@ -150,11 +169,11 @@ Route::middleware([
 
                 Route::resource('type_denunciations', PelaporTypeDenunciationController::class)->only([
                     'index'
-                ]);
+                ])->names(['index' => 'pelapor.type_denunciations.index']);
 
                 Route::resource('function_buildings', PelaporFunctionBuildingController::class)->only([
                     'index'
-                ]);
+                ])->names(['index' => 'pelapor.function_buildings.index']);
             });
         });
 
@@ -164,12 +183,15 @@ Route::middleware([
             Route::prefix('/petugas')->group(function () {
                 Route::resource('duties', PetugasDutyController::class)->only([
                     'index', 'show'
-                ]);
+                ])->names(['index' => 'petugas.duties.index', 'show' => 'petugas.duties.show']);
                 Route::post('/duties/{id}/start', [PetugasDutyController::class, 'start']);
                 Route::post('/duties/{id}/submit', [PetugasDutyController::class, 'submit']);
 
                 Route::resource('denunciations', PetugasDenunciationController::class)->only([
                     'index', 'store', 'show'
+                ])->names([
+                    'index' => 'petugas.denunciations.index', 'store' => 'petugas.denunciations.store',
+                    'show' => 'petugas.denunciations.show',
                 ]);
                 Route::post('/denunciations/{id}', [PetugasDenunciationController::class, 'update']);
                 Route::get('/cluster/denunciations', [PetugasDenunciationController::class, 'cluster']);
@@ -178,7 +200,7 @@ Route::middleware([
 
                 Route::resource('type_denunciations', PetugasTypeDenunciationController::class)->only([
                     'index'
-                ]);
+                ])->names(['index' => 'petugas.type_denunciations.index']);
             });
         });
 
@@ -190,7 +212,7 @@ Route::middleware([
 
                 Route::resource('/function_buildings', PetugasFunctionBuildingController::class)->only([
                     'index'
-                ]);
+                ])->names(['index' => 'petugas.function_buildings.index']);
 
             });
         });
@@ -210,7 +232,7 @@ Route::middleware([
 
                 Route::resource('archive_files', ArchiveFileController::class)->only([
                     'index', 'show'
-                ]);
+                ])->names(['index' => 'konsultan.archive_files.index', 'show' => 'konsultan.archive_files.show']);
             });
         });
     });
