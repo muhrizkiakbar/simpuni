@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Denunciation;
 use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use RuntimeException;
@@ -17,6 +18,7 @@ class DenunciationAppealTicketImage
     public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
         $options = new QROptions();
+        $options->outputType = QROutputInterface::CUSTOM;
         $options->outputInterface = QRGdImagePNG::class;
         $options->returnResource = true;
         $options->scale = 8;
