@@ -22,7 +22,12 @@ class DenunciationController extends Controller
 
     public function index(Request $request)
     {
-        $denunciations = $this->denunciationService->denunciations($request)
+    $request_merged = $request->merge(
+                ['user_pelapor_id' => Auth::user()->id]
+            );
+    $denunciations = $this->denunciationService->denunciations(
+              $request_merged
+            )
             ->cursorPaginate(10)
             ->withQueryString();
 

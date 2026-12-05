@@ -45,11 +45,14 @@ class DenunciationAppealController extends Controller
         )->findOrFail($id);
         $disk = Storage::disk('appeals');
         abort_unless($disk->fileExists($file->file_path), 404);
+        $mimeType = $disk->mimeType($file->file_path);
+        $extension = DenunciationAppealDocument::MIME_EXTENSIONS[$mimeType] ?? null;
+        abort_if($extension === null, 404);
 
         $name = pathinfo($file->file_name, PATHINFO_FILENAME) ?: 'dokumen-sanggah';
 
-        return $disk->download($file->file_path, $name.'.pdf', [
-            'Content-Type' => 'application/pdf',
+        return $disk->download($file->file_path, $name.'.'.$extension, [
+            'Content-Type' => $mimeType,
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

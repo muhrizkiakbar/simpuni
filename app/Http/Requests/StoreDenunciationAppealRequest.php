@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\DenunciationAppealDocument;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -27,7 +28,10 @@ class StoreDenunciationAppealRequest extends FormRequest
             'kode' => ['bail', 'required', 'string', 'regex:/\A(?:[a-z0-9]{10}|[0-9a-f]{32})\z/i'],
             'keterangan' => ['required', 'string', 'max:2000'],
             'dokumen' => ['required', 'array', 'list', 'min:1', 'max:5'],
-            'dokumen.*' => ['bail', 'required', 'file', 'max:5120', 'mimetypes:application/pdf'],
+            'dokumen.*' => [
+                'bail', 'required', 'file', 'max:5120',
+                'mimetypes:'.implode(',', array_keys(DenunciationAppealDocument::MIME_EXTENSIONS)),
+            ],
         ];
     }
 
@@ -38,10 +42,10 @@ class StoreDenunciationAppealRequest extends FormRequest
             'kode.regex' => 'Kode sanggah harus terdiri dari 10 karakter huruf/angka, atau 32 karakter heksadesimal untuk kode lama.',
             'keterangan.required' => 'Isi keterangan sanggah.',
             'keterangan.max' => 'Keterangan maksimal 2.000 karakter.',
-            'dokumen.required' => 'Lampirkan minimal satu dokumen PDF.',
-            'dokumen.max' => 'Lampirkan maksimal lima dokumen PDF.',
-            'dokumen.*.mimetypes' => 'Dokumen harus berformat PDF.',
-            'dokumen.*.max' => 'Ukuran tiap PDF maksimal 5 MiB.',
+            'dokumen.required' => 'Lampirkan minimal satu dokumen PDF atau gambar.',
+            'dokumen.max' => 'Lampirkan maksimal lima dokumen PDF atau gambar.',
+            'dokumen.*.mimetypes' => 'Dokumen harus berupa PDF atau gambar JPG, JPEG, PNG, GIF, BMP, atau WebP. SVG tidak diizinkan.',
+            'dokumen.*.max' => 'Ukuran tiap dokumen maksimal 5 MiB.',
             'dokumen.*.uploaded' => 'Dokumen gagal diunggah. Periksa batas ukuran file.',
         ];
     }

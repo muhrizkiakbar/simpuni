@@ -13,8 +13,6 @@ class DenunciationAppealTicketImage
     private const WIDTH = 560;
     private const HEIGHT = 397;
     private const SCALE = 3;
-    private const FONT_REGULAR = '/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf';
-    private const FONT_BOLD = '/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf';
 
     public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
@@ -167,7 +165,11 @@ class DenunciationAppealTicketImage
         string $align = 'left',
         ?float $maxWidth = null,
     ): void {
-        $font = $bold ? self::FONT_BOLD : self::FONT_REGULAR;
+        $font = resource_path('fonts/noto-sans/'.($bold ? 'NotoSans-Bold.ttf' : 'NotoSans-Regular.ttf'));
+        if (! is_file($font) || ! is_readable($font)) {
+            throw new RuntimeException('Bundled appeal ticket font is missing or unreadable.');
+        }
+
         $pointSize = $cssPixels * 0.75;
         $box = imagettfbbox($pointSize, 0, $font, $value);
         $textWidth = abs($box[2] - $box[0]);

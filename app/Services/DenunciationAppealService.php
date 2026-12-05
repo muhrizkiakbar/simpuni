@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
+use App\Models\DenunciationAppealDocument;
 use App\Models\LogDenunciation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -29,7 +30,9 @@ class DenunciationAppealService
             $disk = Storage::disk('appeals');
             $documents = [];
             foreach ($files as $file) {
-                $storageName = Str::uuid().'.pdf';
+                $extension = DenunciationAppealDocument::MIME_EXTENSIONS[$file->getMimeType()]
+                    ?? throw new RuntimeException('Format dokumen sanggah tidak didukung.');
+                $storageName = Str::uuid().'.'.$extension;
                 $paths[] = $storageName;
                 if (! $disk->putFileAs('', $file, $storageName)) {
                     throw new RuntimeException('Dokumen sanggah gagal disimpan.');
@@ -38,7 +41,7 @@ class DenunciationAppealService
                 $originalName = preg_replace('/\p{C}+/u', '', mb_scrub($file->getClientOriginalName(), 'UTF-8'));
                 $documents[] = [
                     'file_path' => $storageName,
-                    'file_name' => mb_substr(trim($originalName ?? ''), 0, 255, 'UTF-8') ?: 'dokumen-sanggah.pdf',
+                    'file_name' => mb_substr(trim($originalName ?? ''), 0, 255, 'UTF-8') ?: 'dokumen-sanggah.'.$extension,
                     'size' => $file->getSize(),
                 ];
             }
