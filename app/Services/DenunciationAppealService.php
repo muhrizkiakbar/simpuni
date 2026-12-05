@@ -16,6 +16,7 @@ use Throwable;
 
 class DenunciationAppealService
 {
+
     public function submit(string $code, string $description, array $files): void
     {
         $paths = [];

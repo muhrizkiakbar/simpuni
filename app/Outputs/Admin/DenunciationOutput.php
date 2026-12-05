@@ -2,7 +2,7 @@
 
 namespace App\Outputs\Admin;
 
-use App\Models\DenunciationAppeal;
+
 use App\Outputs\Admin\TypeDenunciationOutput;
 use App\Outputs\Admin\DutyOutput;
 use App\Outputs\ApiOutput;
@@ -72,8 +72,7 @@ class DenunciationOutput extends ApiOutput
             'slug' => encrypt($object->id)
         ];
 
-        if ($object->relationLoaded('appeals')) {
-            $data['sanggah_status'] = $object->appeals->isEmpty() ? null : DenunciationAppeal::statusForReport($object);
+        if ($object->relationLoaded('codedAppealLogs')) {
             $data['sanggah_print_available'] = $object->codedAppealLogs->isNotEmpty();
         }
 

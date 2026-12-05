@@ -3,7 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Denunciation;
-use App\Models\DenunciationAppeal;
+
 use Carbon\Carbon;
 
 class Denunciations extends Repository
@@ -144,12 +144,6 @@ class Denunciations extends Repository
         $query->where('state', $value);
     }
 
-    protected function filterBySanggah_Status($query, $value)
-    {
-        if (in_array($value, [DenunciationAppeal::PENDING, DenunciationAppeal::COMPLETED], true)) {
-            $query->has('appeals')->where('state', $value === DenunciationAppeal::COMPLETED ? '=' : '!=', 'done');
-        }
-    }
 
     protected function filterByBulan_Tahun($query, $value)
     {

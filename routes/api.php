@@ -30,6 +30,7 @@ use App\Http\Controllers\Petugas\BuildingController as PetugasBuildingController
 use App\Http\Controllers\Petugas\FunctionBuildingController as PetugasFunctionBuildingController;
 use App\Http\Controllers\Petugas\DutyController as PetugasDutyController;
 use App\Http\Controllers\Petugas\DenunciationController as PetugasDenunciationController;
+use App\Http\Controllers\Petugas\DenunciationAppealController as PetugasDenunciationAppealController;
 use App\Http\Controllers\Petugas\TypeDenunciationController as PetugasTypeDenunciationController;
 use App\Http\Controllers\Petugas\ArchiveFileController as ArchiveFileController;
 
@@ -180,6 +181,9 @@ Route::middleware([
         // Petugas
         Route::middleware('petugas')->group(function () {
             Route::prefix('/petugas')->group(function () {
+                Route::get('/denunciations/{denunciation}/sanggah/print', [PetugasDenunciationAppealController::class, 'print'])
+                    ->name('petugas.denunciations.sanggah.print');
+
                 Route::resource('duties', PetugasDutyController::class)->only([
                     'index', 'show'
                 ])->names(['index' => 'petugas.duties.index', 'show' => 'petugas.duties.show']);

@@ -59,6 +59,7 @@ return new class extends Migration
         });
 
         Schema::table('denunciation_appeals', function (Blueprint $table) {
+            $table->dropColumn('status');
             $table->unsignedBigInteger('denunciation_id')->nullable()->change();
             $table->unsignedBigInteger('log_denunciation_id')->nullable(false)->change();
         });
@@ -76,6 +77,7 @@ return new class extends Migration
         }
 
         Schema::table('denunciation_appeals', function (Blueprint $table) {
+            $table->string('status')->default('pending');
             $table->unsignedBigInteger('denunciation_id')->nullable(false)->change();
             $table->dropForeign(['log_denunciation_id']);
             $table->dropUnique(['log_denunciation_id']);

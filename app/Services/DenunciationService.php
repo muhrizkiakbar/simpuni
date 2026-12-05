@@ -45,7 +45,7 @@ class DenunciationService extends ApplicationService
 
     public function denunciations(Request $request)
     {
-        $params = $this->isAdmin() ? $request->all() : $request->except('sanggah_status');
+        $params = $request->all();
         $denunciations = $this->denunciationRepository->filter($params, $this->reportRelations());
         if ($this->currentUser->type_user === 'pelapor') {
             $denunciations->where('user_pelapor_id', $this->currentUser->id);
@@ -282,9 +282,10 @@ class DenunciationService extends ApplicationService
 
     private function reportRelations(): array
     {
-        return $this->isAdmin()
-            ? [...self::REPORT_RELATIONS, 'appeals:denunciation_appeals.id', 'codedAppealLogs:id,denunciation_id']
-            : self::REPORT_RELATIONS;
+        return [
+            ...self::REPORT_RELATIONS,
+            'codedAppealLogs:id,denunciation_id',
+        ];
     }
 
     private function reportQuery()

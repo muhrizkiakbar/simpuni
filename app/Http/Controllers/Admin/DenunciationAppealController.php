@@ -116,7 +116,6 @@ class DenunciationAppealController extends Controller
         });
 
         return [
-            'status' => DenunciationAppeal::statusForReport($report),
             'log_slug' => encrypt((int) $appeal->log_denunciation_id),
             'log_state' => $appeal->logDenunciation->new_state,
             'keterangan' => $appeal->keterangan,
