@@ -7,7 +7,6 @@ use App\Models\Denunciation;
 use App\Models\DenunciationAppeal;
 use App\Models\DenunciationAppealDocument;
 use App\Services\DenunciationAppealTicketImage;
-use App\Services\DenunciationAppealTicketPdf;
 use App\Services\DenunciationService;
 
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -63,7 +62,6 @@ class DenunciationAppealController extends Controller
         Request $request,
         string $denunciation,
         DenunciationAppealTicketImage $ticketImage,
-        DenunciationAppealTicketPdf $ticketPdf,
     ): Response
     {
         $report = $this->findReport($request, $denunciation);
@@ -96,11 +94,10 @@ class DenunciationAppealController extends Controller
             ? 'Alamat tidak dicantumkan'
             : Str::limit(implode(', ', $addressParts), 48, '…');
         $jpeg = $ticketImage->render($report, $code, $address, $submissionUrl, $log->new_state);
-        $pdf = $ticketPdf->fromJpeg($jpeg);
 
-        return response()->make($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="karcis-sanggah-'.$report->id.'-'.$log->new_state.'-'.$log->id.'.pdf"',
+        return response()->make($jpeg, 200, [
+            'Content-Type' => 'image/jpeg',
+            'Content-Disposition' => 'attachment; filename="karcis-sanggah-'.$report->id.'-'.$log->new_state.'-'.$log->id.'.jpg"',
             'Cache-Control' => 'no-store, private',
             'Referrer-Policy' => 'no-referrer',
             'X-Content-Type-Options' => 'nosniff',
