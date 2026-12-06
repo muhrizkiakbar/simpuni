@@ -14,7 +14,7 @@ class DenunciationAppealTicketImage
     private const WIDTH = 560;
     private const HEIGHT = 397;
     private const SCALE = 3;
-    private const FONT_SCALE = 5;
+    private const FONT_SCALE = 3.5;
 
     public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
