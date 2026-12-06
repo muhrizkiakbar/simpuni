@@ -63,30 +63,31 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'Karcis Sanggah', 22, 115, 23, $ink, true);
             $this->text($canvas, 'Simpan karcis ini. Pindai QR untuk membuka formulir pengajuan sanggah.', 22, 132, 9, $muted, false, 'left', 315);
 
-            imagefilledrectangle($canvas, $this->p(22), $this->p(146), $this->p(337), $this->p(201), $reportSurface);
+            imagefilledrectangle($canvas, $this->p(22), $this->p(146), $this->p(337), $this->p(252), $reportSurface);
             imagesetthickness($canvas, $this->p(1));
-            imagerectangle($canvas, $this->p(22), $this->p(146), $this->p(337), $this->p(201), $line);
+            imagerectangle($canvas, $this->p(22), $this->p(146), $this->p(337), $this->p(252), $line);
             $this->dashedLine($canvas, 22, 146, 337, 146, $border);
-            $this->dashedLine($canvas, 22, 201, 337, 201, $border);
-            $this->text($canvas, 'ID LAPORAN', 34, 163, 6.5, $muted, true);
-            $this->text($canvas, '#'.$report->id, 34, 184, 13, $ink, true);
-            imageline($canvas, $this->p(91), $this->p(157), $this->p(91), $this->p(190), $line);
-            $this->text($canvas, 'OBJEK / ALAMAT', 104, 163, 6.5, $muted, true);
-            $this->text($canvas, $address, 104, 181, 8.5, $ink, true, 'left', 220);
+            $this->dashedLine($canvas, 22, 252, 337, 252, $border);
+            $this->text($canvas, 'JENIS LAPORAN', 34, 161, 6.5, $muted, true);
+            $this->wrappedText($canvas, $report->type_denunciation?->name ?? 'Tidak dicantumkan', 34, 174, 8.5, $ink, 291, 1, true);
+            $this->text($canvas, 'OBJEK / ALAMAT', 34, 190, 6.5, $muted, true);
+            $this->text($canvas, $address, 34, 203, 8.5, $ink, true, 'left', 291);
+            $this->text($canvas, 'DESKRIPSI LAPORAN', 34, 219, 6.5, $muted, true);
+            $this->wrappedText($canvas, $report->description ?? 'Tidak dicantumkan', 34, 232, 8.5, $ink, 291, 2);
 
-            $this->text($canvas, 'PETUNJUK SINGKAT', 22, 222, 8, $ink, true);
-            $this->step($canvas, 29, 240, 1, 'Pindai QR', 'Buka formulir sanggah.', $primarySoft, $border, $blueText, $ink, $muted);
-            $this->step($canvas, 139, 240, 2, 'Isi keterangan', 'Lampirkan dokumen bukti.', $primarySoft, $border, $blueText, $ink, $muted);
-            $this->step($canvas, 251, 240, 3, 'Kirim pengajuan', 'Simpan konfirmasi kirim.', $primarySoft, $border, $blueText, $ink, $muted);
+            $this->text($canvas, 'PETUNJUK SINGKAT', 22, 274, 8, $ink, true);
+            $this->step($canvas, 29, 292, 1, 'Pindai QR', 'Buka formulir sanggah.', $primarySoft, $border, $blueText, $ink, $muted);
+            $this->step($canvas, 139, 292, 2, 'Isi keterangan', 'Lampirkan dokumen bukti.', $primarySoft, $border, $blueText, $ink, $muted);
+            $this->step($canvas, 251, 292, 3, 'Kirim pengajuan', 'Simpan konfirmasi kirim.', $primarySoft, $border, $blueText, $ink, $muted);
 
-            imagefilledrectangle($canvas, $this->p(22), $this->p(272), $this->p(337), $this->p(304), $notice);
-            imagefilledrectangle($canvas, $this->p(22), $this->p(272), $this->p(25), $this->p(304), $primary);
-            $this->text($canvas, 'JAGA KODE AKSES', 33, 285, 7, $ink, true);
-            $this->text($canvas, 'Jangan bagikan karcis kepada pihak yang tidak berkepentingan.', 33, 296, 6.5, $muted, false, 'left', 294);
+            imagefilledrectangle($canvas, $this->p(22), $this->p(316), $this->p(337), $this->p(348), $notice);
+            imagefilledrectangle($canvas, $this->p(22), $this->p(316), $this->p(25), $this->p(348), $primary);
+            $this->text($canvas, 'JAGA KODE AKSES', 33, 329, 7, $ink, true);
+            $this->text($canvas, 'Jangan bagikan karcis kepada pihak yang tidak berkepentingan.', 33, 340, 6.5, $muted, false, 'left', 294);
 
-            $this->dashedLine($canvas, 22, 329, 337, 329, $line);
-            $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 345, 6.5, $muted, false, 'left', 225);
-            $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
+            $this->dashedLine($canvas, 22, 361, 337, 361, $line);
+            $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 377, 6.5, $muted, false, 'left', 225);
+            $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 377, 6.5, $primary, true, 'right', 145);
 
             // Secondary logos centered in right panel, above "SIMPAN KARCIS INI"
             $secondaryY = 282;
@@ -222,6 +223,58 @@ class DenunciationAppealTicketImage
         $this->text($canvas, (string) $number, $x, $y + 2.5, 7, $blueText, true, 'center');
         $this->text($canvas, $title, $x + 12, $y - 1, 7.5, $ink, true, 'left', 92);
         $this->text($canvas, $description, $x + 12, $y + 10, 6.5, $muted, false, 'left', 92);
+    }
+
+    private function wrappedText(
+        \GdImage $canvas,
+        string $value,
+        float $x,
+        float $y,
+        float $cssPixels,
+        int $color,
+        float $maxWidth,
+        int $maxLines,
+        bool $bold = false,
+    ): void {
+        $remaining = preg_replace('/\s+/u', ' ', trim($value)) ?? '';
+        if ($remaining === '') {
+            $remaining = 'Tidak dicantumkan';
+        }
+        $font = resource_path('fonts/noto-sans/'.($bold ? 'NotoSans-Bold.ttf' : 'NotoSans-Regular.ttf'));
+        if (! is_file($font) || ! is_readable($font)) {
+            throw new RuntimeException('Bundled appeal ticket font is missing or unreadable.');
+        }
+        $pointSize = $cssPixels * self::FONT_SCALE * 0.75;
+        $width = static function (string $text) use ($pointSize, $font): int {
+            $box = imagettfbbox($pointSize, 0, $font, $text);
+
+            return abs($box[2] - $box[0]);
+        };
+
+        for ($line = 0; $line < $maxLines && $remaining !== ''; $line++) {
+            $part = '';
+            $length = mb_strlen($remaining);
+            for ($offset = 0; $offset < $length; $offset++) {
+                $candidate = $part.mb_substr($remaining, $offset, 1);
+                if ($width($candidate) > $this->p($maxWidth)) {
+                    break;
+                }
+                $part = $candidate;
+            }
+            if (mb_strlen($part) < $length) {
+                if ($line === $maxLines - 1) {
+                    while ($width(rtrim($part).'…') > $this->p($maxWidth)) {
+                        $part = mb_substr($part, 0, -1);
+                    }
+                    $part = rtrim($part).'…';
+                } elseif (($space = mb_strrpos($part, ' ')) !== false) {
+                    $part = mb_substr($part, 0, $space);
+                }
+            }
+
+            $this->text($canvas, $part, $x, $y + ($line * 12), $cssPixels, $color, $bold);
+            $remaining = ltrim(mb_substr($remaining, mb_strlen($part)));
+        }
     }
 
     private function text(
