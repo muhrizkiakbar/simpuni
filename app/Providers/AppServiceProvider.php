@@ -7,6 +7,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Console\Scheduling\ScheduleRunCommand;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -77,6 +78,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Behind a reverse proxy, rate limiting and logs must see the real client
+        // IP. TrustProxies reads its config while the request is handled, so it
+        // has to be registered from a provider: `bootstrap/app.php`'s
+        // withMiddleware() closure runs when the kernel is resolved, which on a
+        // real HTTP request happens before LoadConfiguration — calling config()
+        // there throws "Class \"config\" does not exist".
+        if ($trustedProxies = config('app.trusted_proxies')) {
+            TrustProxies::at($trustedProxies);
+        }
+
         //
         // Key by authenticated user so one busy client cannot exhaust the bucket
         // for everyone else; guests fall back to their (proxy-aware) IP.

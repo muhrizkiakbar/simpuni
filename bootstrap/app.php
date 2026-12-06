@@ -15,11 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Behind a reverse proxy, rate limiting and logs must see the real client IP.
-        // Without this, every request shares the proxy's IP (one global throttle bucket)
-        // and X-Forwarded-For is ignored. Empty config keeps the secure default: no trust.
-        $middleware->trustProxies(at: config('app.trusted_proxies'));
-
         $middleware->alias([
            'admin' => \App\Http\Middleware\AdminMiddleware::class,
            'superadmin' => \App\Http\Middleware\SuperadminMiddleware::class,
