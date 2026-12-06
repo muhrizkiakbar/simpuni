@@ -122,7 +122,14 @@ class DenunciationAppealTicketImage
             }
             $this->dashedLine($canvas, 390, 311, 530, 311, $line);
             $this->text($canvas, 'SIMPAN KARCIS INI', 460, 328, 6.5, $muted, false, 'center', 145);
-            $this->text($canvas, 'Tahap: '.strtoupper(str_replace('_', ' ', $stage)), 460, 342, 7.5, $ink, true, 'center', 145);
+            $stageLabel = match ($stage) {
+                'teguran_lisan' => 'Teguran Lisan',
+                'sp1' => 'Surat Peringatan 1',
+                'sp2' => 'Surat Peringatan 2',
+                'sp3' => 'Surat Peringatan 3',
+                default => strtoupper(str_replace('_', ' ', $stage)),
+            };
+            $this->text($canvas, 'Tahap: '.$stageLabel, 460, 342, 7.5, $ink, true, 'center', 145);
 
             ob_start();
             $encoded = imagejpeg($canvas, null, 92);
