@@ -14,6 +14,10 @@ Artisan::command('inspire', function () {
 
 Schedule::command('app:send-notification-require-action-denunciation-command')->dailyAt('08:00');
 
+// Sapu file sanggah yatim (mis. proses berhenti setelah file ditulis tetapi
+// sebelum metadata commit) supaya disk privat tidak menumpuk.
+Schedule::command('sanggah:prune-orphan-documents')->dailyAt('02:30');
+
 Artisan::command('denunciations:issue-appeal-codes', function () {
     $eligibleLogs = LogDenunciation::whereIn('new_state', DenunciationAppeal::SUBMISSION_STATES)
         ->whereNull('appeal_code_hash')

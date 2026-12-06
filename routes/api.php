@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\DenunciationController as AdminDenunciationContro
 use App\Http\Controllers\Admin\ArchiveFileController as AdminArchiveFileController;
 use App\Http\Controllers\Admin\DutyController as AdminDutyController;
 // Pelapor
+use App\Http\Controllers\Pelapor\DenunciationAppealController as PelaporDenunciationAppealController;
 use App\Http\Controllers\Pelapor\DenunciationController as PelaporDenunciationController;
 use App\Http\Controllers\Pelapor\FunctionBuildingController as PelaporFunctionBuildingController;
 use App\Http\Controllers\Pelapor\TypeDenunciationController as PelaporTypeDenunciationController;
@@ -48,7 +49,7 @@ Route::middleware([
     EnsureFrontendRequestsAreStateful::class,
     'throttle:api',
 ])->group(function () {
-    Route::post('login', [AuthorizationController::class, 'login']);
+    Route::post('login', [AuthorizationController::class, 'login'])->middleware('throttle:login');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('logout', [AuthorizationController::class, 'logout'])->middleware('auth:sanctum');
@@ -168,6 +169,11 @@ Route::middleware([
                     'destroy' => 'pelapor.denunciations.destroy',
                 ]);
                 Route::post('/denunciations/{id}', [PelaporDenunciationController::class, 'update']);
+                Route::prefix('denunciations/{denunciation}/sanggah')->name('pelapor.denunciations.sanggah.')->group(function () {
+                    Route::get('/', [PelaporDenunciationAppealController::class, 'show'])->name('show');
+                    Route::get('documents/{document}', [PelaporDenunciationAppealController::class, 'download'])->name('download');
+                    Route::get('print', [PelaporDenunciationAppealController::class, 'print'])->name('print');
+                });
                 Route::get('/denunciations/count/in_progress', [PelaporDenunciationController::class, 'count_denunciation_in_progress']);
                 Route::get('/cluster/denunciations', [PelaporDenunciationController::class, 'cluster']);
                 Route::get('/denunciations/export/excel', [PelaporDenunciationController::class, 'export_excel']);

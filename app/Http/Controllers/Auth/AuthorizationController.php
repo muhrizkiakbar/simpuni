@@ -23,9 +23,12 @@ class AuthorizationController extends Controller
             'fcm_token' => 'nullable'
         ]);
 
+        // Username/email must stay grouped so the OR branch cannot bypass the active-state filter.
         $user = User::where('state', 'active')
-            ->where('username', $request->username)
-            ->orWhere('email', $request->username)
+            ->where(function ($query) use ($request) {
+                $query->where('username', $request->username)
+                    ->orWhere('email', $request->username);
+            })
             ->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {

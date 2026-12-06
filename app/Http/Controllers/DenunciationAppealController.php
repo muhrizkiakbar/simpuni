@@ -6,15 +6,29 @@ use App\Http\Requests\DenunciationAppealHistoryRequest;
 use App\Http\Requests\StoreDenunciationAppealRequest;
 
 use App\Services\DenunciationAppealService;
+use App\Services\DenunciationAppealUploadQuota;
 use Illuminate\Http\JsonResponse;
+use Throwable;
 
 class DenunciationAppealController extends Controller
 {
 
-    public function store(StoreDenunciationAppealRequest $request, DenunciationAppealService $appeals): JsonResponse
-    {
+    public function store(
+        StoreDenunciationAppealRequest $request,
+        DenunciationAppealService $appeals,
+        DenunciationAppealUploadQuota $quota,
+    ): JsonResponse {
         $input = $request->validated();
-        $appeals->submit($input['kode'], $input['keterangan'], $input['dokumen']);
+
+        $reserved = $quota->reserve((string) $request->ip(), $quota->size($input['dokumen']));
+        try {
+            $appeals->submit($input['kode'], $input['keterangan'], $input['dokumen']);
+        } catch (Throwable $exception) {
+            // Pengiriman yang gagal (kode tidak dikenal, konflik, atau error
+            // penyimpanan) tidak boleh menghabiskan kuota unggahan.
+            $quota->release($reserved, $quota->size($input['dokumen']));
+            throw $exception;
+        }
 
         return response()->json([
             'message' => 'Sanggah berhasil dikirim.',

@@ -58,6 +58,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Reverse proxy / load balancer addresses whose X-Forwarded-* headers may
+    | be trusted. Accepts a comma separated list of IPs or CIDR ranges, or "*"
+    | to trust the direct caller only (e.g. Docker/ngrok). Leave empty when the
+    | app is reached directly so clients cannot spoof their source address.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES') ?: null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

@@ -109,6 +109,12 @@ class DenunciationAppealController extends Controller
         return (new DenunciationService($request->user()))->findBySlug($slug, withDetails: false);
     }
 
+    /** Nama route unduh dokumen; di-override per role di controller turunan. */
+    protected function downloadRouteName(): string
+    {
+        return 'admin.denunciations.sanggah.download';
+    }
+
     private function formatAppeal(DenunciationAppeal $appeal, Denunciation $report, string $reportSlug): array
     {
         $documents = $appeal->documents->map(function (DenunciationAppealDocument $document) use ($reportSlug) {
@@ -118,7 +124,7 @@ class DenunciationAppealController extends Controller
                 'slug' => $slug,
                 'file_name' => $document->file_name,
                 'size' => $document->size,
-                'download_url' => route('admin.denunciations.sanggah.download', [$reportSlug, $slug], false),
+                'download_url' => route($this->downloadRouteName(), [$reportSlug, $slug], false),
             ];
         });
 
