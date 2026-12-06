@@ -90,6 +90,10 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 345, 6.5, $muted, false, 'left', 225);
             $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
 
+            // Secondary logos at bottom-left, same size as primary
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 22, 362, 30, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 58, 362, 30, 30);
+
             $this->dashedLine($canvas, 363, 35, 363, 360, $border);
             imagefilledellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $white);
             imageellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $border);
