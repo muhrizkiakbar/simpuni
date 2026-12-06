@@ -56,7 +56,7 @@ class DenunciationAppealTicketImage
 
             imagefilledrectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $primarySoft);
             imagerectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $border);
-            $this->pasteImage($canvas, resource_path('images/logo-primary.jpg'), 22, 31, 30, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-primary.jpg'), 22, 31, 30);
             $this->text($canvas, 'SIMPUNI', 61, 43, 12, $ink, true);
             $this->text($canvas, 'LAYANAN PELAPORAN', 61, 56, 7, $muted);
             $this->text($canvas, 'KARCIS AKSES SANGGAH', 337, 43, 7, $muted, true, 'right', 220);
@@ -90,9 +90,9 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 345, 6.5, $muted, false, 'left', 225);
             $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
 
-            // Secondary logos at bottom-left, same size as primary
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 22, 362, 30, 30);
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 58, 362, 30, 30);
+            // Secondary logos at top-right, same height as primary, width follows aspect ratio
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 460, 22, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 496, 22, 30);
 
             $this->dashedLine($canvas, 363, 35, 363, 360, $border);
             imagefilledellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $white);
@@ -141,7 +141,7 @@ class DenunciationAppealTicketImage
         }
     }
 
-    private function pasteImage(\GdImage $canvas, string $path, int $x, int $y, int $width, int $height): void
+    private function pasteImage(\GdImage $canvas, string $path, int $x, int $y, int $height): void
     {
         if (! is_file($path) || ! is_readable($path)) {
             throw new RuntimeException("Logo image not found: {$path}");
@@ -151,6 +151,8 @@ class DenunciationAppealTicketImage
         if ($source === false) {
             throw new RuntimeException("Could not read logo image: {$path}");
         }
+
+        $width = (int) round(imagesx($source) * $height / imagesy($source));
 
         imagecopyresampled(
             $canvas,
