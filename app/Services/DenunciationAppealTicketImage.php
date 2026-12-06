@@ -18,7 +18,7 @@ class DenunciationAppealTicketImage
     public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
         $options = new QROptions();
-        $options->outputType = QROutputInterface::CUSTOM;
+        $options->outputType = \chillerlan\QRCode\Output\QROutputInterface::CUSTOM;
         $options->outputInterface = QRGdImagePNG::class;
         $options->returnResource = true;
         $options->scale = 8;
