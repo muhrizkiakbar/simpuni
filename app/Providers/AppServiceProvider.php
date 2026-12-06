@@ -86,5 +86,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('sanggah', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        // Read-only history has its own quota so lookups never consume the submit budget.
+        RateLimiter::for('sanggah-history', fn (Request $request) => Limit::perMinute(15)->by($request->ip()));
     }
 }

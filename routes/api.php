@@ -39,6 +39,11 @@ Route::post('public/sanggah', [DenunciationAppealController::class, 'store'])
     ->middleware('throttle:sanggah')
     ->name('public.sanggah.store');
 
+Route::post('public/sanggah/riwayat', [DenunciationAppealController::class, 'history'])
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+    ->middleware('throttle:sanggah-history')
+    ->name('public.sanggah.history');
+
 Route::middleware([
     EnsureFrontendRequestsAreStateful::class,
     'throttle:api',

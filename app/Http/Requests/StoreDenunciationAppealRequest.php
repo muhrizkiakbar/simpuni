@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\DenunciationAppeal;
 use App\Models\DenunciationAppealDocument;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,7 +26,7 @@ class StoreDenunciationAppealRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode' => ['bail', 'required', 'string', 'regex:/\A(?:[a-z0-9]{10}|[0-9a-f]{32})\z/i'],
+            'kode' => ['bail', 'required', 'string', 'regex:'.DenunciationAppeal::CODE_PATTERN],
             'keterangan' => ['required', 'string', 'max:2000'],
             'dokumen' => ['required', 'array', 'list', 'min:1', 'max:5'],
             'dokumen.*' => [
