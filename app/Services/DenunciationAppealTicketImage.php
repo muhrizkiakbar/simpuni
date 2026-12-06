@@ -88,9 +88,10 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 345, 6.5, $muted, false, 'left', 225);
             $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
 
-            // Secondary logos above "SIMPAN KARCIS INI", same height as primary, width follows aspect ratio
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 414, 282, 30);
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 450, 282, 30);
+            // Secondary logos centered in right panel, above "SIMPAN KARCIS INI"
+            $secondaryY = 282;
+            $this->pasteImageCentered($canvas, resource_path('images/logo-secondary-1.jpg'), 435, $secondaryY, 30);
+            $this->pasteImageCentered($canvas, resource_path('images/logo-secondary-2.jpg'), 485, $secondaryY, 30);
 
             $this->dashedLine($canvas, 363, 35, 363, 360, $border);
             imagefilledellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $white);
@@ -121,7 +122,7 @@ class DenunciationAppealTicketImage
             }
             $this->dashedLine($canvas, 390, 311, 530, 311, $line);
             $this->text($canvas, 'SIMPAN KARCIS INI', 460, 328, 6.5, $muted, false, 'center', 145);
-            $this->text($canvas, 'Tahap: '.strtoupper(str_replace('_', ' ', $stage)), 460, 340, 6, $muted, false, 'center', 145);
+            $this->text($canvas, 'Tahap: '.strtoupper(str_replace('_', ' ', $stage)), 460, 342, 7.5, $ink, true, 'center', 145);
 
             ob_start();
             $encoded = imagejpeg($canvas, null, 92);
@@ -151,6 +152,35 @@ class DenunciationAppealTicketImage
         }
 
         $width = (int) round(imagesx($source) * $height / imagesy($source));
+
+        imagecopyresampled(
+            $canvas,
+            $source,
+            $this->p($x),
+            $this->p($y),
+            0,
+            0,
+            $this->p($width),
+            $this->p($height),
+            imagesx($source),
+            imagesy($source),
+        );
+        imagedestroy($source);
+    }
+
+    private function pasteImageCentered(\GdImage $canvas, string $path, int $centerX, int $y, int $height): void
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new RuntimeException("Logo image not found: {$path}");
+        }
+
+        $source = imagecreatefromjpeg($path);
+        if ($source === false) {
+            throw new RuntimeException("Could not read logo image: {$path}");
+        }
+
+        $width = (int) round(imagesx($source) * $height / imagesy($source));
+        $x = $centerX - (int) round($width / 2);
 
         imagecopyresampled(
             $canvas,
