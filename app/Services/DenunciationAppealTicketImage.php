@@ -91,8 +91,8 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
 
             // Secondary logos at top-right, same height as primary, width follows aspect ratio
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 460, 14, 30);
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 496, 14, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 460, 22, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 496, 22, 30);
 
             $this->dashedLine($canvas, 363, 35, 363, 360, $border);
             imagefilledellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $white);
@@ -100,7 +100,7 @@ class DenunciationAppealTicketImage
             imagefilledellipse($canvas, $this->p(363), $this->p(361), $this->p(16), $this->p(16), $white);
             imageellipse($canvas, $this->p(363), $this->p(361), $this->p(16), $this->p(16), $border);
 
-            $this->text($canvas, 'SCAN UNTUK SANGGAH', 460, 61, 8, $ink, true, 'center', 145);
+            $this->text($canvas, 'SCAN UNTUK SANGGAH', 460, 68, 8, $ink, true, 'center', 145);
             imagefilledrectangle($canvas, $this->p(400), $this->p(76), $this->p(520), $this->p(196), $white);
             imagerectangle($canvas, $this->p(400), $this->p(76), $this->p(520), $this->p(196), $border);
             $qrSize = $this->p(106);
