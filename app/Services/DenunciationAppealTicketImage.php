@@ -56,7 +56,7 @@ class DenunciationAppealTicketImage
 
             imagefilledrectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $primarySoft);
             imagerectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $border);
-            $this->text($canvas, 'S', 37, 51, 13, $primary, true, 'center');
+            $this->pasteImage($canvas, resource_path('images/logo-primary.jpg'), 22, 31, 30, 30);
             $this->text($canvas, 'SIMPUNI', 61, 43, 12, $ink, true);
             $this->text($canvas, 'LAYANAN PELAPORAN', 61, 56, 7, $muted);
             $this->text($canvas, 'KARCIS AKSES SANGGAH', 337, 43, 7, $muted, true, 'right', 220);
@@ -135,6 +135,32 @@ class DenunciationAppealTicketImage
             imagedestroy($qrImage);
             imagedestroy($canvas);
         }
+    }
+
+    private function pasteImage(\GdImage $canvas, string $path, int $x, int $y, int $width, int $height): void
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new RuntimeException("Logo image not found: {$path}");
+        }
+
+        $source = imagecreatefromjpeg($path);
+        if ($source === false) {
+            throw new RuntimeException("Could not read logo image: {$path}");
+        }
+
+        imagecopyresampled(
+            $canvas,
+            $source,
+            $this->p($x),
+            $this->p($y),
+            0,
+            0,
+            $this->p($width),
+            $this->p($height),
+            imagesx($source),
+            imagesy($source),
+        );
+        imagedestroy($source);
     }
 
     private function step(
