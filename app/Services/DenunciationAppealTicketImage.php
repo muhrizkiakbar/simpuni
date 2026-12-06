@@ -54,8 +54,6 @@ class DenunciationAppealTicketImage
             imagefilledrectangle($canvas, $this->p(2), $this->p(2), $this->p(558), $this->p(395), $white);
             imagefilledrectangle($canvas, $this->p(2), $this->p(2), $this->p(558), $this->p(19), $primary);
 
-            imagefilledrectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $primarySoft);
-            imagerectangle($canvas, $this->p(22), $this->p(31), $this->p(52), $this->p(61), $border);
             $this->pasteImage($canvas, resource_path('images/logo-primary.jpg'), 22, 31, 30);
             $this->text($canvas, 'SIMPUNI', 61, 43, 12, $ink, true);
             $this->text($canvas, 'LAYANAN PELAPORAN', 61, 56, 7, $muted);
@@ -90,9 +88,9 @@ class DenunciationAppealTicketImage
             $this->text($canvas, 'Untuk bantuan, hubungi petugas yang menangani laporan.', 22, 345, 6.5, $muted, false, 'left', 225);
             $this->text($canvas, 'SIMPUNI · KARCIS LAYANAN', 337, 345, 6.5, $primary, true, 'right', 145);
 
-            // Secondary logos at top-right, same height as primary, width follows aspect ratio
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 460, 22, 30);
-            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 496, 22, 30);
+            // Secondary logos above "SIMPAN KARCIS INI", same height as primary, width follows aspect ratio
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-1.jpg'), 414, 282, 30);
+            $this->pasteImage($canvas, resource_path('images/logo-secondary-2.jpg'), 450, 282, 30);
 
             $this->dashedLine($canvas, 363, 35, 363, 360, $border);
             imagefilledellipse($canvas, $this->p(363), $this->p(34), $this->p(16), $this->p(16), $white);
@@ -100,7 +98,7 @@ class DenunciationAppealTicketImage
             imagefilledellipse($canvas, $this->p(363), $this->p(361), $this->p(16), $this->p(16), $white);
             imageellipse($canvas, $this->p(363), $this->p(361), $this->p(16), $this->p(16), $border);
 
-            $this->text($canvas, 'SCAN UNTUK SANGGAH', 460, 68, 8, $ink, true, 'center', 145);
+            $this->text($canvas, 'SCAN UNTUK SANGGAH', 460, 61, 8, $ink, true, 'center', 145);
             imagefilledrectangle($canvas, $this->p(400), $this->p(76), $this->p(520), $this->p(196), $white);
             imagerectangle($canvas, $this->p(400), $this->p(76), $this->p(520), $this->p(196), $border);
             $qrSize = $this->p(106);
