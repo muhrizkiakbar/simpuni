@@ -14,6 +14,7 @@ class DenunciationAppealTicketImage
     private const WIDTH = 560;
     private const HEIGHT = 397;
     private const SCALE = 3;
+    private const FONT_SCALE = 5;
 
     public function render(Denunciation $report, string $code, string $address, string $submissionUrl, string $stage): string
     {
@@ -172,7 +173,7 @@ class DenunciationAppealTicketImage
             throw new RuntimeException('Bundled appeal ticket font is missing or unreadable.');
         }
 
-        $pointSize = $cssPixels * 0.75;
+        $pointSize = $cssPixels * self::FONT_SCALE * 0.75;
         $box = imagettfbbox($pointSize, 0, $font, $value);
         $textWidth = abs($box[2] - $box[0]);
 
